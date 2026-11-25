@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 4, Part II | Vision Transformers and attention in vision</title>
+<link rel="stylesheet" href="../../camma/_reveal/dist/reset.css">
+<link rel="stylesheet" href="../../camma/_reveal/dist/reveal.css">
+<link rel="stylesheet" href="../../camma/_reveal/dist/theme/white.css">
+<link rel="stylesheet" href="../lecture-04/deck.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section id="title" class="cover" data-background-color="#142e3d" data-chapter="Opening" data-topic="Course information">
+
+<p class="module">Deep Learning WS2026–27</p><h1>Vision Transformers<br>and attention in vision</h1><p class="deck-subtitle">Lecture 4, Part II · From image patches to object queries and visual features</p><p class="author">Luc Vedrenne</p><p class="slot"><time datetime="2026-11-27">27.11.2026</time> · 10:30–12:30 · C429</p><div class="cover-photo"><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"></div></figure></div><p class="part-one"><a href="../lecture-04/">Part I · Attention and GPT</a></p>
+<aside class="notes"><p>0:15 · Introduce the vision half and recall the red suitcase from the GPT practical. Ask what unit an image encoder might read.</p></aside>
+</section>
+
+<section id="visual-task" class="divider" data-chapter="Opening" data-topic="The visual task">
+<h2>The question moves from text to an image</h2><p class="subtitle">Alice has found her passport. Can we find the handle of her suitcase in another view?</p>
+<figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark oval fragment" style="left:20.536%;top:23.661%;width:29.018%;height:11.161%"></span></div><figcaption>Generated teaching scene</figcaption></figure>
+<aside class="notes"><p>0:30 · Show A. Advance to ring the suitcase handle. Tell students they will find that part in another view.</p></aside>
+</section>
+
+<section id="find-handle" class="" data-chapter="Opening" data-topic="The visual task">
+<h2>Where is the same handle?</h2><p class="subtitle">Choose a location in the second image before seeing any model output.</p>
+<div class="control choices" id="challenge-options"><span>Compare with</span><button type="button" data-choice="B" aria-pressed="true">B · Move</button><button type="button" data-choice="D" aria-pressed="false">D · Add red scarf</button></div><div class="columns mid scene-pair"><div><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark oval" style="left:20.089%;top:23.661%;width:29.464%;height:11.607%"></span></div><figcaption>A · Reference</figcaption></figure></div><div><figure class="scene"><div class="scene-view " data-scene="B"><img src="assets/B.png" alt="Luggage stimulus B"><span aria-hidden="true" class="mark region fragment" style="left:26.786%;top:30.357%;width:28.571%;height:10.268%"></span></div><figcaption>B · Suitcase moved</figcaption></figure></div></div><p class="query-line">Which cue is less useful once there are two red objects?</p>
+<aside class="notes"><p>2:00 · Ask for a location in B. Advance to reveal the human outline. Select D to clear the answer, collect another prediction, then advance to reveal it.</p></aside>
+</section>
+
+<section id="slide-04" class="" data-chapter="Opening" data-topic="The visual task">
+<h2>Three answers to one photograph</h2><p class="subtitle">An image label, an object box and a matching point answer different questions.</p>
+<div class="columns mid "><div><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark box-red fragment" data-fragment-index="0" style="left:6.250%;top:25.000%;width:56.250%;height:54.018%"></span><span aria-hidden="true" class="mark box-blue fragment" data-fragment-index="0" style="left:67.411%;top:39.286%;width:29.911%;height:43.750%"></span><div class="matched-view fragment" data-fragment-index="1"><img src="assets/B.png" alt="Second view with the suitcase translated"><span class="mark oval" style="left:26.79%;top:30.80%;width:28.57%;height:8.93%"></span></div></div></figure></div><div><dl class="term-row"><dt>Label</dt><dd>Is there a suitcase?</dd><dt class="fragment" data-fragment-index="0">Boxes</dt><dd class="fragment" data-fragment-index="0">Where are both bags?</dd><dt class="fragment" data-fragment-index="1">Match</dt><dd class="fragment" data-fragment-index="1">Where is this handle in a second view?</dd></dl></div></div><p class="query-line">Which answer changes if the suitcase moves?</p>
+<aside class="notes"><p>1:30 · Start with the image-level question. Advance once for the two boxes and their question. Advance again for B and its marked match. Ask why the image label remains valid while the handle coordinates have moved.</p></aside>
+</section>
+
+<section id="schedule" class="" data-chapter="Opening" data-topic="Lecture plan">
+<h2>Plan for the vision hour</h2><p class="subtitle">Each section changes one decision about the model.</p>
+<ol class="outline"><li><a href="#/convolution-vit">Convolution and Vision Transformers</a></li><li><a href="#/detr">DETR and object queries</a></li><li><a href="#/features">Learning reusable visual features</a></li><li><a href="#/time-geometry">Video, 3D and predictive world models</a></li></ol><p class="morning"><strong>11:30–12:30</strong> · Interactive patch correspondence with DINOv2</p>
+<aside class="notes"><p>0:45 · Read the four sections. At 11:30 students will select landmarks and use sliders for custom source patches.</p></aside>
+</section>
+
+<section id="convolution-vit" class="divider chapter" data-chapter="1. Convolution and ViT" data-topic="Overview">
+<h2>1. Convolution and Vision Transformers</h2><p class="subtitle">What does a model assume about nearby and distant pixels?</p>
+<figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark oval" style="left:18.750%;top:22.321%;width:33.482%;height:16.518%"></span></div></figure>
+<aside class="notes"><p>0:15 · Point to the circled handle. Ask which neighboring pixels could detect an edge.</p></aside>
+</section>
+
+<section id="filters" class="divider" data-chapter="1. Convolution and ViT" data-topic="1.1 Spatial filters and attention weights">
+<h2>1.1 Spatial filters and attention weights</h2><p class="subtitle">Which weights stay fixed when the image changes?</p>
+<p class="divider-example">One output = a weighted sum of its inputs</p>
+<aside class="notes"><p>0:15 · Recall weighted aggregation from the NLP lecture. Ask which weights a spatial filter shares.</p></aside>
+</section>
+
+<section id="slide-08" class="" data-chapter="1. Convolution and ViT" data-topic="1.1 Spatial filters and attention weights">
+<h2>A convolution shares a filter across locations</h2><p class="subtitle">The weight for a neighbor depends on its offset from the center.</p>
+<div class="control choices" id="stencil-options"><span>Scene</span><button type="button" data-choice="A">Reference</button><button type="button" data-choice="B">Translated suitcase</button></div><div class="lab-row"><div><figure class="scene"><div class="scene-view "><img src="assets/A.png" alt="Input luminance"></div><figcaption>Input luminance</figcaption></figure></div><div><figure class="scene"><div class="scene-view "><img src="assets/edge-A.png" alt="Absolute filter response"></div><figcaption>Absolute filter response</figcaption></figure></div></div><p class="answer">Apply [−1, 0, +1] across each row. A bright response marks a strong left-to-right change in luminance.</p>
+<aside class="notes"><p>2:00 · Point to the left edge of the suitcase in both images. Predict where its response will go, then select Translated suitcase. The suitcase edges move; the backpack stays fixed. The same stride-one filter was used at every interior pixel.</p></aside>
+</section>
+
+<section id="slide-09" class="" data-chapter="1. Convolution and ViT" data-topic="1.1 Spatial filters and attention weights">
+<h2>Attention weights depend on the image</h2><p class="subtitle">How does one handle patch distribute its attention when the scene changes?</p>
+<div class="control choices" id="attention-scene"><span>Scene</span><button type="button" data-choice="A">Reference</button><button type="button" data-choice="D">Add scarf</button></div><div class="lab-row"><div><figure class="scene"><div class="scene-view "><img src="assets/A.png" alt="Query location · handle"><span class="mark selected handle-vit"></span></div><figcaption>Query location · handle</figcaption></figure></div><div><div id="compare-row" class="patch-grid over-image"></div><div id="compare-scale" class="score-legend"></div></div><div><p class="math small-math">y<sub>i</sub> = Σ<sub>j</sub> a<sub>ij</sub>v<sub>j</sub></p><p class="detail">a<sub>ij</sub> = softmax<sub>j</sub>(q<sub>i</sub> · k<sub>j</sub> / √d<sub>k</sub>)</p><p class="detail">ViT-B/16 · layer 8, head 2<br>Same location and color scale</p></div></div>
+<aside class="notes"><p>2:00 · Select Add scarf. Compare the measured row for the same handle position across independently encoded scenes. The learned projections are shared; both the query state and key states can change with context. The map shows spatial keys only. Indices are zero-based.</p></aside>
+</section>
+
+<section id="slide-10" class="" data-chapter="1. Convolution and ViT" data-topic="1.1 Spatial filters and attention weights">
+<h2>Locality, context and training data</h2><p class="subtitle">Which input positions can contribute to the center output?</p>
+<div class="control choices" id="depth-options"><span>Convolution depth</span><button type="button" data-choice="1">One layer</button><button type="button" data-choice="2">Two layers</button></div><div class="columns mid "><div><div id="field-local" class="patch-grid field" data-rows="7" data-cols="7"></div></div><div><div id="field-global" class="patch-grid field" data-rows="7" data-cols="7"></div></div></div><div class="columns"><div><h3>Convolution</h3><p>Local by design. Stacking layers expands the receptive field.</p></div><div><h3>Plain ViT</h3><p>One block can connect distant tokens. Pretraining and data scale matter.</p></div></div><p class="source"><a href="https://arxiv.org/abs/2010.11929">Vision Transformer</a></p>
+<aside class="notes"><p>2:00 · Read the colored cells as reachable input positions. Ask how far a second stride-one 3 × 3 convolution can reach, then select Two layers. A 3 × 3 field grows to 5 × 5. Plain global attention already connects every patch in one block. Discuss how data and pretraining affect the trade-off.</p></aside>
+</section>
+
+<section id="image-patches" class="divider" data-chapter="1. Convolution and ViT" data-topic="1.2 Image patches as tokens">
+<h2>1.2 Image patches as tokens</h2><p class="subtitle">What takes the place of the token embedding lookup?</p>
+<p class="divider-example">Text token ID <span class="divider-separator">/</span> Square of RGB pixels</p>
+<aside class="notes"><p>0:15 · Ask which input already has a vocabulary index and which begins as continuous RGB values.</p></aside>
+</section>
+
+<section id="slide-12" class="" data-chapter="1. Convolution and ViT" data-topic="1.2 Image patches as tokens">
+<h2>One learned projection per patch</h2><p class="subtitle">A 224 × 224 image gives 196 non-overlapping 16 × 16 patches.</p>
+<div class="columns mid "><div><figure class="scene"><div class="scene-view grid14" data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark selected" style="left:28.571%;top:21.429%;width:7.143%;height:7.143%"></span></div><figcaption>224 × 224 RGB pixels</figcaption></figure></div><div><p class="lead">14 × 14 = <b>196 patches</b></p><p class="fragment">Flatten 16 × 16 × 3 values per patch.</p><p class="math fragment">e<sub>rc</sub> = W vec(p<sub>rc</sub>) + b</p><p class="answer fragment">Add one class token: <b>197 × 768</b></p></div></div><p class="source"><a href="https://arxiv.org/abs/2010.11929">Vision Transformer</a></p>
+<aside class="notes"><p>2:30 · Use the outlined patch to count 16 × 16 × 3 inputs. Reveal the shared projection, then the class token. Ask how many patches a 448 × 448 input would yield with the same patch size (784).</p></aside>
+</section>
+
+<section id="slide-13" class="" data-chapter="1. Convolution and ViT" data-topic="1.2 Image patches as tokens">
+<h2>Where was the patch in the image?</h2><p class="subtitle">Flattening preserves a bookkeeping order. Position embeddings give the encoder access to it. <span class="inline-source"><a href="https://arxiv.org/abs/2010.11929">Vision Transformer</a></span></p>
+<div class="control choices" id="position-options"><span>Layout</span><button type="button" data-choice="ordered" aria-pressed="true">Original patch order</button><button type="button" data-choice="swapped" aria-pressed="false">Swap two patches</button></div><div class="columns mid "><div><figure class="scene"><div class="scene-view grid14" data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark selected" style="left:28.571%;top:21.429%;width:7.143%;height:7.143%"></span></div><figcaption>The grid supplies addresses.</figcaption></figure></div><div><p class="">Patch (3, 4): <b>14 × 3 + 4 = 46</b><br>Encoder row with class token: <b>47</b></p><p class="answer fragment">Input = projected pixels + position vector</p><p class="query-line">What changes if we shuffle the image patches?</p><p class="answer fragment">With no position information, the class output stays the same. With positions attached to fixed grid slots, moving content changes the input.</p></div></div>
+<aside class="notes"><p>2:00 · Point to row 3, column 4. Compute 46, then add one for the class token. Select Swap two patches and ask why position vectors distinguish their new locations. The toggle illustrates the input change. The no-position result follows from permutation equivariance.</p></aside>
+</section>
+
+<section id="slide-14" class="" data-chapter="1. Convolution and ViT" data-topic="1.2 Image patches as tokens">
+<h2>One pass through a Vision Transformer</h2><p class="subtitle">The encoder produces one contextual vector per input token.</p>
+<div class="columns mid "><div><img class="paper-fig" src="assets/vit-figure-1.webp" alt="Original ViT Figure 1, patch projection and pre-norm encoder block"></div><div><div class="architecture-labels"><p><b>197 × 768</b> · projected patches, class token and positions</p><p class="fragment"><b>12 encoder blocks</b> · pre-norm attention and MLP with residual additions</p><p class="fragment"><b>1 class vector</b> for the classifier<br><b>196 patch vectors</b> for the grid</p></div></div></div><p class="detail">Dosovitskiy et al., Figure 1</p><p class="source"><a href="https://arxiv.org/abs/2010.11929">Vision Transformer</a></p>
+<aside class="notes"><p>2:15 · Trace the projected patches and class token on Figure 1. Reveal the pre-norm residual blocks, then the two exits. Ask which exit preserves patch addresses.</p></aside>
+</section>
+
+<section id="vit-attention" class="" data-chapter="1. Convolution and ViT" data-topic="1.2 Image patches as tokens">
+<h2>Where does this patch attend?</h2>
+<p class="subtitle">Choose a query patch. Each cell on the right shows the weight assigned to that image location.</p>
+<div class="control choices" id="vit-options"><span>Query patch</span><button type="button" data-choice="handle">Handle</button><button type="button" data-choice="wheel">Wheel</button></div>
+<div class="vit-reading">
+  <figure>
+    <h3>Query location</h3>
+    <div class="scene-view grid14"><img src="assets/A.png" alt="Red suitcase and blue backpack on the 14 by 14 patch grid"><span id="vit-query" class="mark selected"></span></div>
+    <figcaption id="vit-query-caption"></figcaption>
+  </figure>
+  <figure>
+    <h3>Attention to each patch</h3>
+    <div id="vit-heat" class="patch-grid" role="img"></div>
+    <div id="vit-scale" class="score-legend"><span>0%</span><b></b><span>35%</span></div>
+  </figure>
+  <div class="vit-largest" aria-live="polite">
+    <h3>Largest weights</h3>
+    <ol id="vit-ranking"></ol>
+    <p id="vit-summary"></p>
+  </div>
+</div>
+<p class="source">ViT-B/16 · layer 6, head 1 · zero-based indices · <a href="https://arxiv.org/abs/2010.11929">Vision Transformer</a></p>
+<aside class="notes"><p>1:30 · Start with the gold handle query at patch 46, encoder row 47. Read the numbered cells as destinations on the same 14 × 14 grid. Their crops show the actual source pixels; the percentages are weights used to mix value vectors. Switch to Wheel and compare the three destinations on the same linear scale. The full softmax includes the class token; the 196 spatial entries retain their original weights. This pretrained head was selected for the difference between its two rows. Other heads, including the head on slide 9, can exhibit different patterns. A weight alone does not establish a patch’s contribution to the classifier.</p></aside>
+</section>
+
+<section id="detr" class="divider chapter" data-chapter="2. DETR and object queries" data-topic="Overview">
+<h2>2. DETR and object queries</h2><p class="subtitle">Two bags in one image should give two detections.</p>
+<figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark box-red" style="left:6.250%;top:25.000%;width:56.250%;height:54.018%"></span><span aria-hidden="true" class="mark box-blue" style="left:67.411%;top:39.286%;width:29.911%;height:43.750%"></span></div></figure>
+<aside class="notes"><p>0:15 · Point to the two boxes. Ask what should change if a third object enters the scene.</p></aside>
+</section>
+
+<section id="decode-set" class="divider" data-chapter="2. DETR and object queries" data-topic="2.1 Decoding an unordered set">
+<h2>2.1 Decoding an unordered set</h2><p class="subtitle">Where can a query come from when the image contains all the input?</p>
+<div class="steps"><div class=""><strong>Target word states</strong><small>Translation decoder queries</small></div><span class="arrow" aria-hidden="true">→</span><div class="fragment"><strong>Learned object query signals</strong><small>DETR decoder slots</small></div></div>
+<aside class="notes"><p>0:15 · Reveal the learned query signal beside the translation query. Ask what provides the source keys and values in each case.</p></aside>
+</section>
+
+<section id="slide-18" class="" data-chapter="2. DETR and object queries" data-topic="2.1 Decoding an unordered set">
+<h2>Detection is a set prediction problem</h2><p class="subtitle">Each annotated object has a class and a box. The list order is arbitrary.</p>
+<div class="columns mid "><div><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark box-red" style="left:6.250%;top:25.000%;width:56.250%;height:54.018%"></span><span aria-hidden="true" class="mark box-blue" style="left:67.411%;top:39.286%;width:29.911%;height:43.750%"></span></div></figure></div><div><p class="lead"><b>Suitcase</b> · box A<br><b>Backpack</b> · box B</p><p class="fragment"><b>Backpack</b> · box B<br><b>Suitcase</b> · box A</p><p class="answer fragment">Same two objects in either order.</p></div></div><p class="source"><a href="https://arxiv.org/abs/2005.12872">DETR</a></p>
+<aside class="notes"><p>1:30 · Read the first annotation order. Reveal its reversal and ask whether the detector should incur a penalty. Both lists describe the same set.</p></aside>
+</section>
+
+<section id="slide-19" class="" data-chapter="2. DETR and object queries" data-topic="2.1 Decoding an unordered set">
+<h2>The image supplies the keys and values</h2><p class="subtitle">Original DETR encodes a CNN feature grid and gives the decoder learned object queries.</p>
+<div class="steps"><div class=""><strong>CNN backbone</strong><small>Image feature grid</small></div><span class="arrow" aria-hidden="true">→</span><div class="fragment"><strong>Transformer encoder</strong><small>Spatially indexed image memory</small></div><span class="arrow" aria-hidden="true">→</span><div class="fragment"><strong>Transformer decoder</strong><small>100 learned object queries</small></div></div><p class="answer fragment">Each decoder block has slot self-attention, cross-attention to the image and a feed-forward network.</p><p class="lead fragment">All slots are decoded in parallel.</p><p class="source"><a href="https://arxiv.org/abs/2005.12872">DETR</a></p>
+<aside class="notes"><p>2:00 · Follow the CNN grid into encoder memory, then reveal the decoder. Object queries distinguish slots; their initial content is zero in the original implementation. Ask if a slot has a fixed class.</p></aside>
+</section>
+
+<section id="cross-attention" class="" data-chapter="2. DETR and object queries" data-topic="2.1 Decoding an unordered set">
+<h2>One object query reads the image</h2><p class="subtitle">Rows are decoder slots. Columns are encoded spatial locations.</p>
+<div class="r-stack"><div class="fragment fade-out" data-fragment-index="0"><div class="columns mid "><div><div><h3>3 query rows × 12 image keys</h3><div class="matrix-labels" aria-hidden="true"><span>(0,0)</span><span>(0,1)</span><span>(0,2)</span><span>(0,3)</span><span>(1,0)</span><span>(1,1)</span><span>(1,2)</span><span>(1,3)</span><span>(2,0)</span><span>(2,1)</span><span>(2,2)</span><span>(2,3)</span></div><div id="cross-schematic" class="patch-grid " data-rows="3" data-cols="12"></div></div></div><div><div><h3>Selected row on its 3 × 4 grid</h3><div id="cross-folded" class="patch-grid " data-rows="3" data-cols="4"></div></div></div></div></div><div class="fragment" data-fragment-index="0"><div class="columns scene-pair"><div><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><div id="cross-boxes"></div></div><figcaption>Selected decoder slot’s predicted box</figcaption></figure></div><div><div id="detr-heat" class="patch-grid over-image" data-rows="7" data-cols="7"></div><div id="detr-scale" class="score-legend"></div><p id="cross-meta" class="detail"></p></div></div></div></div><p class="source"><a href="https://arxiv.org/abs/2005.12872">DETR</a></p>
+<aside class="notes"><p>2:00 · Trace the first schematic query row onto its 3 × 4 grid. Advance once to switch to a recorded decoder slot. Its box is the box-head output. The heatmap is the final cross-attention layer averaged across eight heads, over 25 × 25 image keys. Ask whether another slot can read the same cell.</p></aside>
+</section>
+
+<section id="matching" class="divider" data-chapter="2. DETR and object queries" data-topic="2.2 Matching predictions to objects">
+<h2>2.2 Matching predictions to objects</h2><p class="subtitle">Which slot should receive the training signal for each bag?</p>
+<p class="divider-example">Three predicted slots. Two annotated objects.</p>
+<aside class="notes"><p>0:15 · Ask which prediction should receive the training target for each annotated bag. Advance to the cost table.</p></aside>
+</section>
+
+<section id="assignment" class="" data-chapter="2. DETR and object queries" data-topic="2.2 Matching predictions to objects">
+<h2>A matching problem students can solve</h2><p class="subtitle">Each real object gets one predicted slot during training.</p>
+<table class="assignment"><thead><tr><th scope="col">Predicted slot</th><th scope="col">Suitcase</th><th scope="col">Backpack</th></tr></thead><tbody><tr><th scope="row">1</th><td>1</td><td class="chosen">2</td></tr><tr><th scope="row">2</th><td class="chosen">2</td><td>8</td></tr><tr><th scope="row">3</th><td>7</td><td>9</td></tr></tbody></table><p class="query-line">Which two entries give the lowest total without sharing a row or column?</p><div class="fragment match-answer"><p class="answer">Match slot 2 to suitcase and slot 1 to backpack. Total cost 4.</p><p class="detail">Matched slots receive class and box losses. Slot 3 receives a no-object class target.</p></div><p class="source"><a href="https://arxiv.org/abs/2005.12872">DETR</a></p>
+<aside class="notes"><p>3:00 · Give pairs 20 seconds to select two entries from distinct rows and columns. A greedy suitcase-first choice gives 9. The global optimum gives 4, matching slot 2 to suitcase and slot 1 to backpack. Slot 3 receives a no-object class target. Reverse the columns verbally and ask whether the matching changes. The matching cost includes class and box agreement. Matched box losses use L1 and generalized IoU. Source: https://arxiv.org/abs/2005.12872</p></aside>
+</section>
+
+<section id="detections" class="" data-chapter="2. DETR and object queries" data-topic="2.2 Matching predictions to objects">
+<h2>The detector’s answer</h2><p class="subtitle">Each decoder slot emits class scores and four normalized box coordinates. <span class="inline-source"><a href="https://arxiv.org/abs/2005.12872">DETR</a></span></p>
+<div class="detection-layout"><div><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark box-red" style="left:6.250%;top:25.000%;width:56.250%;height:54.018%"></span><span aria-hidden="true" class="mark box-blue" style="left:67.411%;top:39.286%;width:29.911%;height:43.750%"></span></div><figcaption>Reference objects</figcaption></figure></div><div><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><div id="detr-boxes"></div></div><figcaption>Actual DETR predictions</figcaption></figure></div><div><h3>Predicted slots</h3><ul id="slot-list"></ul></div></div><p class="answer">How can two slots predict the same backpack after one-to-one training?</p><p class="detail fragment">At 0.55, the blue backpack gets two boxes with incorrect labels. Matching assigns training targets. At inference each slot emits its own class and box.</p>
+<aside class="notes"><p>2:45 · Name the two reference objects. Read the measured predictions by slot and identify the two slots on the blue backpack. Ask why one-to-one training still allows this result. Reveal the explanation. A box is regressed from center x, center y, width and height.</p></aside>
+</section>
+
+<section id="features" class="divider chapter" data-chapter="3. Reusable visual features" data-topic="Overview">
+<h2>3. Learning reusable visual features</h2><p class="subtitle">What could an encoder learn from photographs without box labels?</p>
+<figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"></div><figcaption>What do two crops of this scene share?</figcaption></figure>
+<aside class="notes"><p>0:15 · Ask what two crops of this image might share. Introduce training without human box labels.</p></aside>
+</section>
+
+<section id="self-distillation" class="divider" data-chapter="3. Reusable visual features" data-topic="3.1 Self-distillation and patch features">
+<h2>3.1 Self-distillation and patch features</h2><p class="subtitle">Training on different views can shape the geometry of the representation.</p>
+<p class="divider-example">Two views. Training targets made from the image itself.</p>
+<aside class="notes"><p>0:15 · Ask what supervision can come from knowing that two crops share a source image. The next slide shows both crops.</p></aside>
+</section>
+
+<section id="slide-26" class="" data-chapter="3. Reusable visual features" data-topic="3.1 Self-distillation and patch features">
+<h2>How DINO makes a training target</h2><p class="subtitle">A student learns to match a teacher’s output on a different view of the same image.</p>
+<div class="lab-row"><div><div class="branch"><div class="crop teacher-crop" role="img" aria-label="Global luggage crop"></div><h3>Teacher · global crop</h3><p>Produces the target distribution.</p></div></div><div><div class="branch"><div class="crop student-crop" role="img" aria-label="Closer crop of suitcase"></div><h3>Student · another crop</h3><p>Predicts a distribution.</p></div></div></div><div class="join fragment">Both distributions ↓ cross-entropy loss ↓ gradient updates the student</div><p class="detail fragment">Student parameters → moving average → teacher parameters</p>
+<p class="source"><a href="https://arxiv.org/abs/2104.14294">DINO</a></p><aside class="notes"><p>2:15 · Follow each crop to its own network. Reveal where the two distributions meet at the loss. Ask whether a constant answer could satisfy simple agreement. Reveal the separate parameter update. In original DINO, teacher centering and sharpening help prevent collapse.</p></aside>
+</section>
+
+<section id="slide-27" class="" data-chapter="3. Reusable visual features" data-topic="3.1 Self-distillation and patch features">
+<h2>What comes out of DINOv2?</h2><p class="subtitle">A frozen encoder can return one global vector and a grid of patch vectors.</p>
+<div class="columns mid "><div><figure class="scene"><div class="scene-view grid16" data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"></div><figcaption>DINOv2 ViT-S/14 · 224 × 224 input</figcaption></figure></div><div><p class="lead">1 class vector × 384</p><p class="lead">16 × 16 patches = 256 vectors × 384</p><p class="answer fragment">DINOv2 combines image-level self-distillation and masked patch-level learning.</p></div></div><p class="source"><a href="https://arxiv.org/abs/2304.07193">DINOv2</a></p>
+<aside class="notes"><p>2:00 · Specify the practical model: DINOv2 ViT-S/14, standard model without registers. For a 224 × 224 prepared input, 16 × 16 patches give 256 patch vectors of width 384 and a separate class vector. Highlight the named patch-token output; keep class tokens out of the grid. Distinguish the earlier ViT-B/16 example on slide 12. Mention that DINOv2 combines image-level self-distillation with masked patch-level training and large-scale curated data. Ask which outputs students should save to find a handle and why. DINOv2 paper (https://arxiv.org/abs/2304.07193) · Official checkpoints and code (https://github.com/facebookresearch/dinov2)</p></aside>
+</section>
+
+<section id="slide-28" class="" data-chapter="3. Reusable visual features" data-topic="3.1 Self-distillation and patch features">
+<h2>How to compare a patch across two images</h2><p class="subtitle">One selected feature in A can be compared with every patch feature in B.</p>
+<div class="columns mid "><div><figure class="scene"><div class="scene-view grid16" data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark selected" style="left:31.250%;top:25.000%;width:6.250%;height:6.250%"></span></div><figcaption>Select patch i in A</figcaption></figure></div><div><p class="math small-math">s<sub>j</sub> = (f<sub>i</sub><sup>A</sup> · f<sub>j</sub><sup>B</sup>) / (‖f<sub>i</sub><sup>A</sup>‖ ‖f<sub>j</sub><sup>B</sup>‖)</p><p class="fragment">Compare with all 256 patches of B. Reshape the scores to 16 × 16.</p><p class="answer fragment">Both images were encoded independently.</p></div></div>
+<aside class="notes"><p>2:15 · Select the outlined source patch by pointing to it. Read the cosine formula and reveal the 256 target comparisons. Ask when the target image enters the computation: after the two independent encoder passes.</p></aside>
+</section>
+
+<section id="correspondence" class="" data-chapter="3. Reusable visual features" data-topic="3.1 Self-distillation and patch features">
+<h2>Where does each method place the match?</h2><p class="subtitle">Predict a target location, then compare the nearest RGB and DINOv2 patches. <span class="inline-source"><a href="https://arxiv.org/abs/2304.07193">DINOv2</a></span></p>
+<div class="control choices" id="match-options"><span>Experiment</span><button type="button" data-choice="B">Handle · translation</button><button type="button" data-choice="C">Wheel · alternate view</button><button type="button" data-choice="A">Handle · self-match</button><button type="button" data-choice="D">Handle · red scarf</button></div><span class="fragment match-reference-step" data-fragment-index="0" aria-hidden="true"></span><div class="evidence-three">
+<figure class="scene"><div class="scene-view"><img src="assets/A.png" alt="Reference luggage"><span id="match-query" class="mark selected"></span></div><figcaption id="match-source"></figcaption><p class="detail" id="match-condition"></p></figure>
+<figure class="scene"><div id="rgb-heat" class="patch-grid"></div><div id="rgb-scale" class="score-legend fragment" data-fragment-index="1"></div><figcaption>Target · mean RGB distance</figcaption></figure>
+<figure class="scene"><div id="dino-heat" class="patch-grid"></div><div id="dino-scale" class="score-legend fragment" data-fragment-index="2"></div><figcaption>Target · DINOv2 cosine similarity</figcaption></figure>
+</div><p id="match-meta" class="detail fragment" data-fragment-index="2"></p>
+<aside class="notes"><p>3:00 · Start with the translated handle and collect predictions on the plain target. Advance for the marked human region, then RGB, then DINOv2. Select Wheel · alternate view to reset the reveal. On C, RGB places the best center at (161, 189); DINOv2 selects (35, 161) inside the wheel region. C is a separately generated view. Reserve the hidden handle for the practical.</p></aside>
+</section>
+
+<section id="visual-uses" class="divider" data-chapter="3. Reusable visual features" data-topic="3.2 Other uses of visual tokens">
+<h2>3.2 Other uses of visual tokens</h2><p class="subtitle">The task changes when we change the prompt or the training target.</p>
+<p class="divider-example">What would the output look like if you wanted to cut the suitcase out?</p>
+<aside class="notes"><p>0:15 · Ask what output would let you cut the suitcase out of this scene. Introduce a mask prompt.</p></aside>
+</section>
+
+<section id="slide-31" class="" data-chapter="3. Reusable visual features" data-topic="3.2 Other uses of visual tokens">
+<h2>SAM uses a prompt to select a mask</h2><p class="subtitle">A point or box tells a mask decoder which part of the image the user means.</p>
+<div class="control choices" id="sam-options"><span>Foreground point</span><button type="button" data-choice="shell">Suitcase shell</button><button type="button" data-choice="pack">Backpack</button></div><div class="lab-row"><div><figure class="scene"><div class="scene-view "><img src="assets/A.png" alt="Recorded SAM ViT-B prediction"><div id="sam-mask" class="fragment" data-fragment-index="0"></div><span id="sam-point" class="mark point"></span></div><figcaption>Recorded SAM ViT-B prediction</figcaption></figure></div><div><div class="inputs"><p>RGB image → <b>Image encoder</b> → cached image embedding</p><p>Selected point → <b>Prompt encoder</b> → prompt embedding</p><p class="join">Both embeddings ↓ mask decoder ↓ candidate masks</p></div></div></div>
+<p class="source"><a href="https://arxiv.org/abs/2304.02643">Segment Anything</a></p><aside class="notes"><p>1:45 · Start with the foreground point on the suitcase shell. Predict what will be selected, then advance to reveal the highest predicted-quality mask. Choose Backpack and repeat. Only the point changes; the same image embedding serves both recorded predictions.</p></aside>
+</section>
+
+<section id="slide-32" class="" data-chapter="3. Reusable visual features" data-topic="3.2 Other uses of visual tokens">
+<h2>DiT denoises a grid of latent patches</h2><p class="subtitle">A Transformer can also supply the denoiser in a diffusion model.</p>
+<div class="latent-states"><figure><img src="assets/latent-noisy.png" alt="Noisy scalar grid"><figcaption>1 · Noisy latent grid</figcaption></figure><figure class="fragment"><img src="assets/latent-step.png" alt="Updated scalar grid"><figcaption>2 · One sampler update</figcaption></figure><figure class="fragment"><img src="assets/latent-final.png" alt="Clean scalar grid"><figcaption>3 · After repeated updates</figcaption></figure></div><p class="detail">Classroom schematic · one scalar per cell. Grid positions stay fixed.</p><p class="answer">At each step, DiT reads the latent patches, timestep and class. The sampler uses its prediction to update the grid. An image decoder renders the final latent.</p>
+<p class="source"><a href="https://arxiv.org/abs/2212.09748">Diffusion Transformers</a></p><aside class="notes"><p>2:00 · Advance through the three schematic states. The scalar grid visualizes decreasing noise and was constructed for teaching. A real DiT predicts diffusion quantities for multichannel latents. Ask whether any new patch is appended during sampling.</p></aside>
+</section>
+
+<section id="time-geometry" class="divider chapter" data-chapter="4. Video, 3D and predictive models" data-topic="Overview">
+<h2>4. Video, 3D and predictive world models</h2><p class="subtitle">Which coordinates and predictions matter once the scene can move?</p>
+<div id="motion-film" class="motion-film"></div><p class="detail">A staged translation · synthetic frames</p>
+<aside class="notes"><p>0:15 · Show the staged suitcase translation. Stop on the middle frame and point to its handle.</p></aside>
+</section>
+
+<section id="geometry" class="divider" data-chapter="4. Video, 3D and predictive models" data-topic="4.1 Time and 3D geometry">
+<h2>4.1 Time and 3D geometry</h2><p class="subtitle">A grid cell, a frame index and a 3D point describe different neighborhoods.</p>
+<div class="coordinate-list"><p><b>Image</b><span>(row, column)</span></p><p><b>Video</b><span>(time, row, column)</span></p><p><b>Point cloud</b><span>(x, y, z)</span></p></div>
+<aside class="notes"><p>0:15 · Read the three coordinate systems. Ask which samples have arbitrary file order. The physical coordinates carry the geometry of point samples.</p></aside>
+</section>
+
+<section id="slide-35" class="" data-chapter="4. Video, 3D and predictive models" data-topic="4.1 Time and 3D geometry">
+<h2>Video adds a time axis to the tokens</h2><p class="subtitle">Full space-time attention grows quickly with the number of frames.</p>
+<div class="columns mid "><div><div><h3>8 frames × 196 patches</h3><div id="video-grid" class="video-grid"></div></div></div><div><p class="lead"><b>1,568 tokens</b></p><p class="">Full attention: <b>2,458,624</b> scores per head.</p><p class="fragment">Divided attention: time at a fixed cell, then space within each frame.</p><p class="math small-math fragment">Divided: <b>319,872</b> scores<br><small>ST² + TS² · S = 196, T = 8</small></p></div></div><div class="control choices" id="video-axis"><span>Attend across</span><button type="button" data-choice="time">Time · fixed cell</button><button type="button" data-choice="space">Space · frame 4</button></div><p class="source"><a href="https://arxiv.org/abs/2102.05095">TimeSformer</a></p><div class="control choices" id="video-options"><span>Frame order</span><button type="button" data-choice="forward" aria-pressed="true">Forward</button><button type="button" data-choice="reverse" aria-pressed="false">Reverse</button></div>
+<aside class="notes"><p>2:30 · Gold marks the same cell in all eight frames. Ask if it tracks the moving handle. Select Space to see all 196 cells within frame 4. Reveal the two score counts, excluding special tokens. Reverse changes viewing order and preserves the highlighted physical frame.</p></aside>
+</section>
+
+<section id="slide-36" class="" data-chapter="4. Video, 3D and predictive models" data-topic="4.1 Time and 3D geometry">
+<h2>Point clouds have geometry and arbitrary row order</h2><p class="subtitle">A point can read nearby samples in three-dimensional space.</p>
+<div class="control choices" id="point-options"><span>Point records</span><button type="button" data-choice="file" aria-pressed="true">File order</button><button type="button" data-choice="shuffle" aria-pressed="false">Shuffle rows</button></div><div class="columns mid "><div><div id="point-demo" class="cloud" aria-label="Schematic 3D point cloud with a selected point and nearby samples"></div></div><div><p class="lead">Each point carries 3D coordinates and features.</p><p class="fragment">Select nearby points by geometry and pass relative coordinates to attention.</p><p class="answer fragment">If the table rows shuffle, the labels follow their physical points.</p></div></div><p class="source"><a href="https://arxiv.org/abs/2012.09164">Point Transformer</a></p>
+<aside class="notes"><p>2:00 · Read the query point and its four nearest IDs. The display projects a small XYZ sample onto the screen. Ask whether shuffling record order changes Euclidean distances in 3D. Select Shuffle rows and compare the printed IDs and neighbors.</p></aside>
+</section>
+
+<section id="predictive" class="divider" data-chapter="4. Video, 3D and predictive models" data-topic="4.2 Prediction in representation space">
+<h2>4.2 Prediction in representation space</h2><p class="subtitle">What should a model predict about a part of the scene it cannot see?</p>
+<figure class="scene"><div class="scene-view " data-scene="E"><img src="assets/E.png" alt="Luggage stimulus E"></div><figcaption>What can you infer about the hidden region?</figcaption></figure>
+<aside class="notes"><p>0:15 · Point to the covered handle. Ask which details are predictable from context. The next slide shows how training can withhold a block of patches while retaining a target from the complete image.</p></aside>
+</section>
+
+<section id="slide-38" class="" data-chapter="4. Video, 3D and predictive models" data-topic="4.2 Prediction in representation space">
+<h2>I-JEPA predicts a hidden region’s representation</h2><p class="subtitle">A context encoder and a predictor estimate the target encoder’s features.</p>
+<div class="lab-row"><div><figure class="scene"><div class="scene-view grid14"><img src="assets/A.png" alt="Context encoder reads visible patches"><span class="withheld"></span></div><figcaption>Context encoder reads visible patches</figcaption></figure><p class="branch-text">Context features + target positions<br>↓ predictor ↓ predicted vectors</p></div><div><figure class="scene"><div class="scene-view grid14"><img src="assets/A.png" alt="Target encoder reads the complete image"><span class="target-block"></span></div><figcaption>Target encoder reads the complete image</figcaption></figure><p class="branch-text">Select target vectors at the outlined positions</p></div></div><p class="join fragment">Compare the predicted vectors with the target vectors at the same positions.</p>
+<p class="source"><a href="https://arxiv.org/abs/2301.08243">I-JEPA</a></p><aside class="notes"><p>2:00 · The hatched block marks withheld tokens. Contrast it with physical occlusion in the practical. Trace the other copy of A through the target encoder, which can see those patches. Reveal the feature loss. Gradients update the context encoder and predictor; the target encoder tracks a moving average.</p></aside>
+</section>
+
+<section id="world-model" class="" data-chapter="4. Video, 3D and predictive models" data-topic="4.2 Prediction in representation space">
+<h2>A future prediction can depend on an action</h2><p class="subtitle">Video pretraining and action-conditioned planning use different information.</p>
+<p class="detail">Planning example · start with the gripper beside a block. The goal image shows the block in a tray.</p><table class="compact"><thead><tr><th>Candidate actions</th><th>Illustrative predicted latent outcome</th></tr></thead><tbody><tr><td>Close gripper, lift, move to tray, release</td><td class="fragment" data-fragment-index="0">Features closer to the goal embedding</td></tr><tr><td>Move away with the gripper open</td><td class="fragment" data-fragment-index="0">Features farther from the goal embedding</td></tr></tbody></table><figure class="jepa-sample fragment"><img class="paper-fig" src="assets/vjepa-figure-10.webp" alt="Observed robot pick-and-place frames"><figcaption>Observed robot frames · V-JEPA 2-AC · Assran et al., Figure 10</figcaption></figure>
+<p class="source"><a href="https://arxiv.org/abs/2506.09985">V-JEPA 2</a></p><aside class="notes"><p>2:45 · Have students rank the two imagined action sequences for the same start and goal. Reveal the illustrative latent outcomes; they are qualitative, not measured scores. A planner compares predicted embeddings with a goal embedding. Then reveal the paper’s observed robot frames. Action-conditioned training on robot trajectories supplies the planning model.</p></aside>
+</section>
+
+<section id="synthesis" class="" data-chapter="Synthesis and practical" data-topic="Three kinds of query">
+<h2>Three ways to query an image</h2><p class="subtitle">Identify who supplies the query, what it reads and what the answer means.</p>
+<table class="compact synthesis"><thead><tr><th>Example</th><th>Query</th><th>Candidate sources</th><th>Meaning of a row</th></tr></thead><tbody><tr><th scope="row">ViT head</th><td>Projected patch state</td><td>Tokens in the same image</td><td><span class="fragment">Mixing weights in one head</span></td></tr><tr><th scope="row">DETR decoder head</th><td>Decoder slot with query signal</td><td>Encoded image locations</td><td><span class="fragment">Read weights into one slot</span></td></tr><tr><th scope="row">DINOv2 practical</th><td>Output patch feature from A</td><td>Output patch features from B</td><td><span class="fragment">Cosine scores for ranking matches</span></td></tr></tbody></table><p class="query-line">Which row can you compute from saved embeddings alone?</p>
+<aside class="notes"><p>1:30 · Reveal each rightmost table cell after students propose a meaning. The last row can be computed from saved embeddings. ViT and DETR rows describe intermediate value mixing, while the DINOv2 row is a new comparison made by the notebook.</p></aside>
+</section>
+
+<section id="practical" class="divider" data-chapter="Synthesis and practical" data-topic="Interactive patch correspondence">
+<h2>Practical · Interactive patch correspondence</h2><p class="subtitle">Can your chosen patch survive a change of view or a distractor?</p>
+<p class="divider-example"><a href="02_dino_patch_correspondence_colab.ipynb" download>Download the DINOv2 notebook</a></p><p class="detail">Open in Colab or Jupyter and load the <a href="vision-practical-data.zip" download>images and feature cache</a>. The cached path runs on CPU.</p><div class="practical-thumbs"><figure class="scene"><div class="scene-view " data-scene="A"><img src="assets/A.png" alt="Luggage stimulus A"><span aria-hidden="true" class="mark selected" style="left:31.250%;top:25.000%;width:6.250%;height:6.250%"></span></div><figcaption>Reference</figcaption></figure><figure class="scene"><div class="scene-view " data-scene="B"><img src="assets/B.png" alt="Luggage stimulus B"></div><figcaption>Candidate view</figcaption></figure></div>
+<aside class="notes"><p>0:30 · Open the notebook and load the data archive. Show students the landmark selector first and explain that coordinate sliders switch to a custom source.</p></aside>
+</section>
+
+<section id="experiment" class="" data-chapter="Synthesis and practical" data-topic="Interactive patch correspondence">
+<h2>Your first correspondence experiment</h2><p class="subtitle">Predict the match, run the comparison and explain one disagreement.</p>
+<div class="columns mid "><div><figure class="scene"><div class="scene-view " data-scene="E"><img src="assets/E.png" alt="Luggage stimulus E"><span aria-hidden="true" class="mark selected" style="left:19.196%;top:21.429%;width:30.804%;height:16.518%"></span></div><figcaption>E · Target absent</figcaption></figure></div><div><ol class="outline"><li>Select Handle or Wheel, then predict its match.</li><li>Rank the target patches with RGB and DINOv2.</li><li>Change the target view. Use the coordinate sliders for a custom patch.</li></ol></div></div><p class="query-line">What does nearest neighbor return when the handle is hidden?</p><p class="answer fragment">It still ranks one patch first.</p><p class="detail"><a href="02_dino_patch_correspondence_colab.ipynb" download>Notebook (.ipynb)</a> · <a href="vision-practical-data.zip" download>Images and frozen features (.zip)</a></p>
+<aside class="notes"><p>2:00 · Select Handle and predict the match in B. Try Wheel with target C. Ask why a method still ranks a patch first for the hidden handle in E; advance for the answer. A missing target has no region to score.</p></aside>
+</section>
+</div></div>
+<script src="../../camma/_reveal/dist/reveal.js"></script>
+<script src="../../camma/_reveal/plugin/notes/notes.js"></script>
+<script src="evidence.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>
