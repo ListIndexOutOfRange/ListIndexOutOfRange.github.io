@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Learning for Surgical Video Reasoning · Screening interview</title>
+  <link rel="stylesheet" href="../camma/_reveal/dist/reset.css">
+  <link rel="stylesheet" href="../camma/_reveal/dist/reveal.css">
+  <style>
+    :root { color-scheme: light; }
+    body { background: #f6f5f0; }
+    .reveal { font-family: Arial, Helvetica, sans-serif; font-size: 32px; color: #182e38; }
+    .reveal .slides { text-align: left; }
+    .reveal .slides section { box-sizing: border-box; height: 100%; padding: 48px 64px; }
+    .eyebrow { margin: 0 0 38px; color: #526973; font-size: 18px; letter-spacing: .14em; text-transform: uppercase; }
+    .eyebrow span { float: right; }
+    .reveal h1 { margin: 0 0 26px; font-size: 58px; line-height: 1.12; font-weight: 700; letter-spacing: -.035em; }
+    .title-slide .eyebrow { margin-bottom: 76px; }
+    .reveal .title-slide h1 { max-width: 1000px; font-size: 68px; line-height: 1.15; }
+    .title-slide .internship { margin: 30px 0 0; color: #236858; font-size: 32px; }
+    .title-slide .credits { position: absolute; left: 64px; right: 64px; bottom: 70px; }
+    .title-slide .names { margin: 0 0 22px; font-size: 28px; }
+    .title-slide .affiliations { margin: 0; color: #526973; font-size: 24px; line-height: 1.5; }
+    .solution { margin-top: 52px; color: #236858; font-size: 36px; }
+    .solution math { margin: 24px 0; }
+    .solution.pca { margin-top: 28px; font-size: 30px; }
+    .follow-up { position: absolute; left: 64px; right: 64px; bottom: 54px; }
+    .follow-up button { padding: 12px 21px; border: 1px solid #236858; border-radius: 5px; background: #236858; color: white; font: inherit; font-size: 20px; cursor: pointer; }
+    .follow-up button:hover { background: #184c40; }
+    .follow-up button:focus-visible { outline: 3px solid #bd7825; outline-offset: 5px; }
+    .follow-up p { margin: 20px 0 0; padding-left: 22px; border-left: 3px solid #236858; font-size: 29px; line-height: 1.4; }
+    [hidden] { display: none !important; }
+    .reveal pre { margin: 20px 0 0; padding: 22px 28px; background: #182e38; color: #edf1f3; font-size: 25px; line-height: 1.45; tab-size: 4; }
+    .reveal pre code { font-family: Consolas, 'Liberation Mono', monospace; white-space: pre; }
+    .keyword { color: #91d9cc; }
+    .reveal .controls, .reveal .progress { color: #236858; }
+    @media print { .follow-up button { display: none; } .follow-up p[hidden] { display: block !important; } }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+      <section class="title-slide" aria-labelledby="deck-title">
+        <p class="eyebrow">Screening interview</p>
+        <h1 id="deck-title">Deep Learning for<br>Surgical Video Reasoning</h1>
+        <p class="internship">M2 · 6-month internship</p>
+        <div class="credits">
+          <p class="names">Luc Vedrenne &amp; Nicolas Padoy</p>
+          <p class="affiliations">CAMMA · ICube · IHU Strasbourg<br>CNRS · University of Strasbourg</p>
+        </div>
+      </section>
+      <section aria-labelledby="q1">
+        <p class="eyebrow">Screening interview <span>01 / 04</span></p>
+        <h1 id="q1">Explain the bias–variance trade-off.</h1>
+        <div class="solution fragment fade-up">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Expected squared estimation error equals squared bias plus variance">
+            <mi mathvariant="double-struck">E</mi><mo>[</mo><mo>(</mo><mover><mi>θ</mi><mo>^</mo></mover><mo>−</mo><mi>θ</mi><msup><mo>)</mo><mn>2</mn></msup><mo>]</mo>
+            <mo>=</mo><msup><mrow><mi mathvariant="normal">Bias</mi><mo>(</mo><mover><mi>θ</mi><mo>^</mo></mover><mo>)</mo></mrow><mn>2</mn></msup>
+            <mo>+</mo><mi mathvariant="normal">Var</mi><mo>(</mo><mover><mi>θ</mi><mo>^</mo></mover><mo>)</mo>
+          </math>
+        </div>
+        <div class="follow-up">
+          <button type="button" aria-expanded="false" aria-controls="follow-up-1">Show follow-up</button>
+          <p id="follow-up-1" hidden>How can you tell whether a model suffers from high bias or high variance?</p>
+        </div>
+      </section>
+      <section aria-labelledby="q2">
+        <p class="eyebrow">Screening interview <span>02 / 04</span></p>
+        <h1 id="q2">Explain what attention is.</h1>
+        <div class="solution fragment fade-up">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Attention of Q K V equals softmax of Q K transpose divided by square root of d k, times V">
+            <mi mathvariant="normal">Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo>
+            <mi mathvariant="normal">softmax</mi><mo>(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi mathvariant="normal">T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo>)</mo><mi>V</mi>
+          </math>
+        </div>
+        <div class="follow-up">
+          <button type="button" aria-expanded="false" aria-controls="follow-up-2">Show follow-up</button>
+          <p id="follow-up-2" hidden>In scaled dot-product attention, why do we divide by √d?</p>
+        </div>
+      </section>
+      <section aria-labelledby="q3">
+        <p class="eyebrow">Screening interview <span>03 / 04</span></p>
+        <h1 id="q3">Given a point cloud, how do you find its principal axis?</h1>
+        <div class="solution pca fragment fade-up">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Mean mu equals one over N times the sum of x i. Covariance C equals one over N times the sum of centered outer products.">
+            <mi>μ</mi><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>x</mi><mi>i</mi></msub>
+            <mo>,</mo><mspace width="1em"/><mi>C</mi><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+            <mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><mo>)</mo><msup><mrow><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mi mathvariant="normal">T</mi></msup>
+          </math>
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="C v one equals lambda max v one, with unit length v one">
+            <mi>C</mi><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><msub><mi>λ</mi><mi mathvariant="normal">max</mi></msub><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mspace width="1em"/><mo>‖</mo><msub><mi>v</mi><mn>1</mn></msub><mo>‖</mo><mo>=</mo><mn>1</mn>
+          </math>
+        </div>
+        <div class="follow-up">
+          <button type="button" aria-expanded="false" aria-controls="follow-up-3">Show follow-up</button>
+          <p id="follow-up-3" hidden>Is your method robust to outliers?</p>
+        </div>
+      </section>
+      <section aria-labelledby="q4">
+        <p class="eyebrow">Screening interview <span>04 / 04</span></p>
+        <h1 id="q4">Analyze this function</h1>
+        <pre><code><span class="keyword">def</span> fit(model, optimizer, x, y, n):
+    <span class="keyword">for</span> _ <span class="keyword">in</span> range(n):
+        y_hat = model(x)
+        loss = loss_fn(y_hat, y)
+        loss.backward()
+        optimizer.zero_grad()
+        optimizer.step()</code></pre>
+        <div class="follow-up">
+          <button type="button" aria-expanded="false" aria-controls="follow-up-4">Show follow-up</button>
+          <p id="follow-up-4" hidden>Why do we need <code>optimizer.zero_grad()</code> at all?</p>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="../camma/_reveal/dist/reveal.js"></script>
+  <script>
+    document.querySelectorAll('.follow-up button').forEach((button) => {
+      button.addEventListener('click', () => {
+        const question = document.getElementById(button.getAttribute('aria-controls'));
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+        question.hidden = expanded;
+        button.setAttribute('aria-expanded', String(!expanded));
+        button.textContent = expanded ? 'Show follow-up' : 'Hide follow-up';
+      });
+    });
+    Reveal.initialize({
+      width: 1200, height: 760, margin: 0.06, center: false,
+      hash: true, controls: true, progress: true, transition: 'fade'
+    });
+  </script>
+</body>
+</html>

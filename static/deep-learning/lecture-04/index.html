@@ -16,8 +16,8 @@
   <p class="module">Deep Learning WS2026-27</p>
   <h1>Transformers and<br>attention models</h1>
   <p class="deck-subtitle">Lecture 4 · From associative memory to GPT</p>
-  <p class="author">Luc Vedrenne</p>
-  <p class="slot"><time datetime="2026-11-27">27.11.2026</time> · 8:30–12:30 (4h) · C429</p>
+  <p class="author">Dr. Luc Vedrenne</p>
+  <p class="slot"><time datetime="2026-11-27">27.11.2026</time></p>
   <div class="cover-art" aria-hidden="true">
     <span class="visible-cell"></span><span></span><span></span><span></span><span></span>
     <span class="visible-cell"></span><span class="visible-cell"></span><span></span><span></span><span></span>
@@ -28,10 +28,44 @@
   <aside class="notes"><p>Introduce the morning's question: how can a model retrieve an earlier fact when the wording changes? Use the cover while students settle, then start with the opening prediction before giving any definitions.</p></aside>
 </section>
 
+<section id="why-predict" data-chapter="Introduction" data-topic="Why predict the next token?">
+  <h2>The astonishing rise of Large Language Models</h2>
+  <p class="subtitle">Superhuman mathematitians and developers</p>
+  <div class="intro-build r-stack">
+    <div class="intro-facts columns divided fragment fade-out" data-fragment-index="0">
+      <div>
+        <h3>Proof of Riemman Hypothesis</h3>
+        <p>On 20 November 2026, Levent Alpöge announced a proof of the Generalized Riemann Hypothesis for Dirichlet <i>L</i>-functions, found with Claude.</p>
+        <p>The formal proof passed independent computer checks.</p>
+        <p class="source"><a href="https://alpo.ge/remark.pdf">Alpöge's announcement</a> · <a href="https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/">Rubinstein's verification</a></p>
+      </div>
+      <div>
+        <h3>Reverse engineering prowess</h3>
+        <p>On 07 November 2026, Andrew Schulman gave Claude a 38 KB DOS executable he wrote in 1988. In under an hour, they reconstructed about 1,000 lines of C.</p>
+        <p>The new program produced working dBase files on his test cases.</p>
+        <p class="source"><a href="https://www.softwarelitigationconsulting.com/claude-3-7-turns-1988-and-2015-dos-exes-into-working-c-code/">Schulman's reverse-engineering experiment</a></p>
+      </div>
+    </div>
+    <div class="intro-interview">
+      <figure class="fragment" data-fragment-index="0">
+        <img src="assets/ilya-sutskever2.jpg" alt="Ilya Sutskever">
+        <figcaption class="fragment" data-fragment-index="1"><strong>Ilya Sutskever</strong><br>OpenAI co-founder</figcaption>
+        <!-- <p class="source"><a href="https://commons.wikimedia.org/wiki/File:Ilya_Sutskever_and_Sam_Altman_in_TAU_(cropped).jpg">Eladkarmel, cropped</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p> -->
+      </figure>
+      <div class="fragment intro-quotes" data-fragment-index="2">
+        <blockquote>“We'll keep seeing systems that astound us with what they can do.”</blockquote>
+        <blockquote>“Let's consider an example. Say you read a detective novel. It's like a complicated plot, a storyline, different characters, lots of events. Mysteries, like clues, it's unclear. Then, let's say that at the last page of the book, the detective has gathered all the clues, gathered all the people, and saying, Okay, I'm going to reveal the identity of whoever committed the crime. <strong>And that person's name is - now predict that word</strong>”</blockquote>
+        <p class="source">Ilya Sutskever in conversation with Jensen Huang · <a href="https://blogs.nvidia.com/blog/sutskever-openai-gtc/">NVIDIA GTC, March 2023</a></p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><p>Open with the two results. Lean checks the formal proof. Schulman tested the reconstruction on several inputs and documented missing behavior. Advance to Sutskever's portrait and ask how a next-word objective could reward reasoning. Advance again and read the detective passage, pausing before the last word. Then give the class a miniature mystery: where is Alice's passport?</p></aside>
+</section>
+
 <section id="task" data-chapter="Introduction" data-topic="The prediction problem">
-  <h2>A passport and a missing phrase</h2>
+  <h2>The goal</h2>
   <p class="subtitle">Can a model use the facts in a prefix to continue it?</p>
-<p class="lead">Natural language processing (NLP) builds systems that use or produce human language. Today’s task is <strong>text continuation</strong>.</p>
+<p class="lead">Natural language processing (NLP) builds systems that use or produce human language. Today's task is <strong>text continuation</strong>.</p>
 <div class="story">
 <p><strong class="owner">Alice</strong> puts her <strong class="passport">passport in her red suitcase</strong>.</p>
 <p class="query">Before leaving, Alice checks that her passport is in her <span class="blank" aria-label="blank"></span>.</p>
@@ -41,23 +75,24 @@
 </section>
 
 <section id="same-words" data-chapter="Introduction" data-topic="The prediction problem">
-  <h2>The same words, two different answers</h2>
+  <h2>Statistical methods are not enough</h2>
   <p class="subtitle">The word counts stay fixed when the passport and wallet trade locations.</p>
   <div class="columns divided prompt">
     <div>
       <h3>Context A</h3>
-      <p><strong class="owner">Alice</strong>’s <strong class="passport">passport</strong> is in the <strong class="passport">red suitcase</strong>. Her <strong class="wallet">wallet</strong> is in the <strong class="wallet">blue backpack</strong>.</p>
-      <p class="query">Alice’s passport is in the <span class="blank" aria-label="blank"></span>.</p>
+      <p><strong class="owner">Alice</strong>'s <strong class="passport">passport</strong> is in the <strong class="passport">red suitcase</strong>. Her <strong class="wallet">wallet</strong> is in the <strong class="wallet">blue backpack</strong>.</p>
+      <p class="query">Alice's passport is in the <span class="blank" aria-label="blank"></span>.</p>
       <p class="fragment" data-fragment-index="2"><strong class="passport">red suitcase</strong></p>
     </div>
     <div class="fragment" data-fragment-index="0">
       <h3>Context B</h3>
-      <p><strong class="owner">Alice</strong>’s <strong class="passport">passport</strong> is in the <strong class="wallet">blue backpack</strong>. Her <strong class="wallet">wallet</strong> is in the <strong class="passport">red suitcase</strong>.</p>
-      <p class="query">Alice’s passport is in the <span class="blank" aria-label="blank"></span>.</p>
+      <p><strong class="owner">Alice</strong>'s <strong class="passport">passport</strong> is in the <strong class="wallet">blue backpack</strong>. Her <strong class="wallet">wallet</strong> is in the <strong class="passport">red suitcase</strong>.</p>
+      <p class="query">Alice's passport is in the <span class="blank" aria-label="blank"></span>.</p>
       <p class="fragment" data-fragment-index="2"><strong class="wallet">blue backpack</strong></p>
     </div>
   </div>
-  <p class="answer fragment" data-fragment-index="1">The two prompts have the same word counts. Which relationship changed?</p>
+  <p class="answer fragment" data-fragment-index="1"><strong>Bag of words</strong> gives the same counts. <strong>TF-IDF</strong> weights rare terms more heavily, but the two vectors are still identical. Who owns which bag?</p>
+  <p class="source intro-papers fragment" data-fragment-index="1"><a href="https://doi.org/10.1145/361219.361220">Salton, Wong &amp; Yang (1975), A Vector Space Model for Automatic Indexing</a> <br> <a href="https://doi.org/10.1108/eb026526">Spärck Jones (1972), A Statistical Interpretation of Term Specificity and Its Application in Retrieval</a></p>
   <aside class="notes"><p>2 min. Show A and ask for the missing phrase. Reveal B and ask again before revealing the answers. Ask whether the same TF-IDF vocabulary and tokenization distinguish the complete prompts. They give the same bag of words. An ordered sequence representation can keep the changed association.</p></aside>
 </section>
 
@@ -65,18 +100,19 @@
   <h2>The evidence moves farther away</h2>
   <p class="subtitle">What can the model still see when the relevant fact leaves the window?</p>
 <div class="story">
-<p><span class="evidence">Alice’s passport is in the red suitcase.</span>
+<p><span class="evidence">Alice's passport is in the red suitcase.</span>
 <span class="fragment" data-fragment-index="0">They planned for months. They printed their tickets. They confirmed the hotel.</span></p>
 <p class="query context-window">Before leaving, Alice checks that her passport is in her …</p>
 </div>
 <div class="path fragment" data-fragment-index="0"><strong>Fixed window</strong><span>The highlighted suffix is visible.</span><span>The packing fact is outside it.</span></div>
 <div class="path fragment"><strong>Sequence CNN</strong><span>Local receptive field at each layer.</span><span>Depth or dilation can extend it.</span></div>
 <div class="path fragment"><strong>RNN / LSTM</strong><span>State passes from token to token.</span><span>The earlier fact must survive those updates.</span></div>
+  <p class="source intro-papers"><a href="https://www.jmlr.org/papers/v3/bengio03a.html">Bengio et al. (2003), A Neural Probabilistic Language Model</a> · <a href="https://www.jmlr.org/papers/v12/collobert11a.html">Collobert et al. (2011), Natural Language Processing (Almost) from Scratch</a> · <a href="https://doi.org/10.1207/s15516709cog1402_1">Elman (1990), Finding Structure in Time</a> · <a href="https://doi.org/10.1162/neco.1997.9.8.1735">Hochreiter &amp; Schmidhuber (1997), Long Short-Term Memory</a></p>
   <aside class="notes"><p>Reveal the intervening text before comparing methods. An n-gram has a hard context boundary. A CNN can use more context with a large enough receptive field. An RNN may learn to preserve relevant facts. Distinguish limited access from a difficult learning problem.</p></aside>
 </section>
 
 <section id="history" data-chapter="Introduction" data-topic="The prediction problem">
-  <h2>From stored state to a direct lookup</h2>
+  <h2>Hopfield network</h2>
   <p class="subtitle">Two owners and new wording raise the cost of keeping the right fact.</p>
 <div class="story">
 <p><strong class="owner">Alice</strong> puts her passport in her <strong class="passport">red suitcase</strong>. <strong class="neighbor">Bob</strong> puts his passport in his <strong class="neighbor">black backpack</strong>.</p>
@@ -86,13 +122,39 @@
   <p class="fragment" data-fragment-index="1">Before leaving, <strong>she</strong> checks that her <strong>travel document</strong> is in her …</p>
 </div>
 </div>
-<div class="steps timeline fragment">
-<div><strong>Before attention</strong>Word counts, local windows, and recurrent state.</div>
-<div><strong>2014</strong>Translation decoders learn which source states to read.</div>
-<div><strong>2017</strong>The Transformer also uses attention within sequences.</div>
-</div>
-<p class="source"><a href="https://arxiv.org/abs/1409.0473">Bahdanau et al.</a> · <a href="https://arxiv.org/abs/1706.03762">Vaswani et al.</a></p>
-  <aside class="notes"><p>Keep the query explicit when first adding Bob. Then change Alice to she, then passport to travel document. Ask which fact stays unchanged. The 2014 example is decoder-to-source attention. Transition by asking how a new query can locate a known fact.</p></aside>
+<p class="answer fragment"><strong>Associative memory.</strong> Use “her travel document” as a cue. Match it to Alice's passport and retrieve the associated location: <strong>red suitcase</strong>.</p>
+<p class="fragment"><br>In 2024, John J. Hopfield and Geoffrey E. Hinton were awarded the Nobel Prize in Physics for their foundational contributions to machine learning, such as the Hopfield network.</p>
+<p class="source intro-papers"><a href="https://doi.org/10.1109/TC.1972.5008975">Kohonen (1972), Correlation Matrix Memories</a> · <a href="https://arxiv.org/abs/1409.0473">Bahdanau, Cho &amp; Bengio (2014), Neural Machine Translation by Jointly Learning to Align and Translate</a></p>
+<aside class="notes"><p>Keep Alice explicit as you introduce Bob. Then replace Alice with “she” and passport with “travel document”. Ask what the model must use to resolve the pronoun. Both owners mention a passport. The intended reading links “she” to Alice. In attention, each stored representation can supply a key for matching and a value for retrieval.</p></aside>
+</section>
+
+<section id="method-comparison" data-chapter="Introduction" data-topic="Methods for using context">
+  <h2>Summary</h2>
+  <!-- <p class="subtitle">Dates identify landmark papers for each method. Read the last column against Alice's story.</p> -->
+  <table class="compact intro-methods">
+    <thead><tr><th>Method</th><th>Year</th><th>Strength</th><th>Weakness in this example</th></tr></thead>
+    <tbody>
+      <tr><th>Bag of words / TF-IDF</th><td>1972 / 1975</td><td>Finds passages with distinctive words.</td><td>Swapping the owners leaves the counts unchanged.</td></tr>
+      <tr><th>Fixed-window neural LM</th><td>2003</td><td>Uses the order of nearby words.</td><td>The packing fact falls outside the window.</td></tr>
+      <tr><th>Sequence CNN</th><td>2011</td><td>Recognizes a phrase wherever it occurs.</td><td>Distant words need a wider receptive field.</td></tr>
+      <tr><th>RNN / LSTM</th><td>1990 / 1997</td><td>Can carry a fact across intervening words.</td><td>Updates can overwrite the earlier fact.</td></tr>
+      <tr><th>Attention as associative recall</th><td>2014</td><td>Lets a query read a distant stored value directly.</td><td>Both owners match “passport”. The query must distinguish them.</td></tr>
+    </tbody>
+  </table>
+  <aside class="notes"><p>Contrast losing word order with losing access to a distant word. A recurrent model can succeed if it retains the fact. Attention changes how the model accesses it. The 2014 date refers to neural translation attention; associative memory itself is older.</p></aside>
+</section>
+
+<section id="attention-milestones" data-chapter="Introduction" data-topic="Four milestones">
+  <h2>From translation attention to a formal proof</h2>
+  <p class="subtitle">Model sizes in millions (M) and trillions (T) of total parameters.</p>
+  <div class="steps timeline intro-milestones">
+    <div><strong>2014</strong><h3>Translation attention</h3><p>At each output word, the decoder learns which source words to read.</p><p class="model-size">≈80M</p><a class="source" href="https://arxiv.org/abs/1409.0473">Bahdanau et al.</a></div>
+    <div><strong>2017</strong><h3>Transformer</h3><p>Self-attention lets tokens in a sequence exchange information directly.</p><p class="model-size">65M (base) · 213M (big)</p><a class="source" href="https://arxiv.org/abs/1706.03762">Vaswani et al.</a></div>
+    <div><strong>2018</strong><h3>Original GPT</h3><p>A Transformer learns to predict the next token from books, then adapts to several language tasks.</p><p class="model-size">≈117M</p><a class="source" href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">Radford et al.</a></div>
+    <div><strong>2026</strong><h3>Dirichlet GRH</h3><p>Alpöge and Claude produce a proof for Dirichlet <i>L</i>-functions, formally checked in Lean.</p><p class="model-size"> >1T </p><a class="source" href="https://alpo.ge/remark.pdf">Alpöge's announcement</a></div>
+  </div>
+  <p class="story">Open-weight models in 2026 include <a href="https://docs.mistral.ai/models/mistral-large-4-0">Mistral Large 4 (1.05T)</a> and <a href="https://arxiv.org/abs/2607.24653">Kimi K3 (2.8T)</a>.</p>
+  <aside class="notes"><p>The RNNsearch count is estimated from the dimensions in Appendix A of Bahdanau et al., including both vocabulary embeddings and the output layer. Table 3 of Vaswani et al. lists both Transformer sizes. The proof announcement gives no model size for Claude.</p><p>Use the original GPT as an early member of the pretrained decoder-only Transformer family we will build toward. Language modeling and pretraining predate GPT. Close the loop with the opening proof, then turn to the lecture plan.</p></aside>
 </section>
 
 <section id="schedule" data-chapter="Introduction" data-topic="Lecture plan">
@@ -105,27 +167,27 @@
 <li><a href="#/modern-efficiency">Modern architectures for efficiency</a></li>
 </ol>
 <div class="morning">
-<p><strong>8:30–10:30</strong> NLP lecture and mini-GPT practical</p>
-<p><strong>10:30–12:30</strong> Vision Transformers lecture and DINO-feature practical</p>
+<p><strong>8:30-10:30</strong> NLP lecture and mini-GPT practical</p>
+<p><strong>10:30-12:30</strong> Vision Transformers lecture and DINO-feature practical</p>
 </div>
   <aside class="notes"><p>The first hour includes 7 minutes introduction, 14 retrieval and smoothing, 17 Transformer construction, 15 language modeling, and 7 efficiency and handoff. The next hour is the mini-GPT notebook. The second lecture and practical shift to vision. Divider slides are quick prompts.</p></aside>
 </section>
 
-<section id="attention-first-principles" class="divider chapter" data-chapter="1. Attention from first principles" data-topic="Overview">
+<section data-transition="none" id="attention-first-principles" class="divider chapter" data-chapter="1. Attention from first principles" data-topic="Overview">
   <h2>1. Attention from first principles</h2>
   <p class="subtitle">How can an unfamiliar question retrieve a familiar fact?</p>
-<p class="divider-example query">Where is Alice’s <u>travel document</u>?</p>
+<p class="divider-example query">Where is Alice's <u>travel document</u>?</p>
   <aside class="notes"><p>Use this question to open the next discussion.</p></aside>
 </section>
 
-<section id="retrieval-divider" class="divider" data-chapter="1. Attention from first principles" data-topic="1.1 Exact and approximate retrieval">
+<section data-transition="none" id="retrieval-divider" class="divider" data-chapter="1. Attention from first principles" data-topic="1.1 Exact and approximate retrieval">
   <h2>1.1 Exact and approximate retrieval</h2>
   <p class="subtitle">The packing facts stay fixed while the questions change.</p>
 <p class="divider-example"><span class="passport">passport</span> · <span class="query">travel document</span></p>
   <aside class="notes"><p>Use this question to open the next discussion.</p></aside>
 </section>
 
-<section id="associative-memory" data-chapter="1. Attention from first principles" data-topic="1.1 Exact and approximate retrieval">
+<section data-transition="none" id="associative-memory" data-chapter="1. Attention from first principles" data-topic="1.1 Exact and approximate retrieval">
   <h2>Associative memory</h2>
   <p class="subtitle">A dictionary works when the query matches a stored key.</p>
   <p class="lead"><strong class="owner">Alice</strong> puts her <strong class="passport">passport in the red suitcase</strong> and her <strong class="wallet">wallet in the blue backpack</strong>.</p>
@@ -142,14 +204,14 @@
       <p class="answer fragment">Exact match <strong class="passport">red suitcase</strong></p>
     </div>
   </div>
-  <p class="detail">Hand-written toy memory</p>
+  <!-- <p class="detail">Hand-written toy memory</p> -->
   <aside class="notes"><p>2 min. Name the query, keys and values. Ownership is part of the key because Bob will also have a passport. We manually extracted the table. A Transformer will instead compute transient keys and values from token representations.</p></aside>
 </section>
 
 <section id="paraphrase" data-chapter="1. Attention from first principles" data-topic="1.1 Exact and approximate retrieval">
   <h2>Exact lookup under paraphrasing</h2>
   <p class="subtitle">The key is new to the dictionary. The fact is already stored.</p>
-  <p class="query-line">Where is Alice’s travel document?</p>
+  <p class="query-line">Where is Alice's travel document?</p>
   <div class="columns mid">
     <table>
       <thead><tr><th scope="col">Key</th><th scope="col">Value</th></tr></thead>
@@ -169,16 +231,16 @@
 
 <section id="vector-retrieval" data-chapter="1. Attention from first principles" data-topic="1.1 Exact and approximate retrieval">
   <h2>Vector similarity and hard retrieval</h2>
-  <p class="subtitle">A better comparison can retrieve one relevant fact even with a hard choice.</p>
+  <!-- <p class="subtitle">A better comparison can retrieve one relevant fact even with a hard choice.</p> -->
   <div class="columns wide-right mid">
     <div>
       <p>Represent each query and key by a vector.</p>
-      <p class="math small-math"><i>j</i><sup>*</sup> = arg max<sub>j</sub> <i>s</i>(<i>q</i>, <i>k</i><sub>j</sub>)</p>
-      <p class="fragment">Return the value <span class="math small-math"><i>v</i><sub>j*</sub></span> at the highest-scoring key.</p>
+      <p>\[j^* = \arg\max_j s(q,k_j)\]</p>
+      <p class="fragment">Return the value <span class="math small-math">\(v_{j^*}\)</span> at the highest-scoring key.</p>
     </div>
-    <figure>
+    <figure style="padding-top: 1em;">
       <canvas id="similarity-chart" width="650" height="335" role="img" aria-label="Toy vector space. Alice plus travel document is closer to Alice plus passport than to Alice plus wallet."></canvas>
-      <figcaption>Schematic vector space with example positions</figcaption>
+      <!-- <figcaption>Schematic vector space with example positions</figcaption> -->
     </figure>
   </div>
   <p class="answer fragment">A new expression can retrieve a known fact if its vector scores highly against the right key.</p>
@@ -201,54 +263,81 @@
   <aside class="notes"><p>2 min. Ask if two separate lookups could solve it. Yes, given a decomposition into two appropriate queries. Motivate an operator that can use several sources at once. A mixture can lose the identity of distinct facts, so further computation can still be necessary.</p></aside>
 </section>
 
-<section id="soft-retrieval" data-chapter="1. Attention from first principles" data-topic="1.1 Exact and approximate retrieval">
-  <h2>Soft retrieval combines values</h2>
-  <p class="subtitle">Each value contributes in proportion to its normalized score.</p>
-  <div class="columns wide-right mid">
-    <div>
-      <p class="query-line">Passport and wallet</p>
-      <p class="math"><i>y</i>(<i>q</i>) = ∑<sub>j</sub> α<sub>j</sub>(<i>q</i>) <i>v</i><sub>j</sub></p>
-      <p class="detail">Softmax over the scores gives α<sub>j</sub> ≥ 0 and ∑<sub>j</sub> α<sub>j</sub> = 1.</p>
-      <p class="fragment">The result is a weighted feature vector.</p>
-    </div>
-    <div class="weights" id="retrieval-demo">
-      <h3>Softmax weights</h3>
-      <p class="detail">Illustrative scores (1, 1, 0)</p>
-      <div class="weight passport"><span>Passport · suitcase</span><span class="track"><span class="bar" style="--weight:49%"></span></span><output>0.49</output></div>
-      <div class="weight wallet"><span>Wallet · backpack</span><span class="track"><span class="bar" style="--weight:49%"></span></span><output>0.49</output></div>
-      <div class="weight neighbor"><span>Keys · jacket pocket</span><span class="track"><span class="bar" style="--weight:2%"></span></span><output>0.02</output></div>
-      <div class="control"><label for="retrieval-temperature">Temperature</label><input id="retrieval-temperature" type="range" min=".1" max="2" step=".02" value=".32"><output for="retrieval-temperature">0.32</output></div>
-      <p class="detail">With one-hot values, <strong id="retrieval-output"><i>y</i> ≈ (0.49, 0.49, 0.02)</strong>.</p>
-    </div>
-  </div>
-  <aside class="notes"><p>3 min. Describe how softmax maps any finite scores to positive weights summing to one. Move the temperature slider and ask which weights change. With a unique highest score, cooling concentrates on one key. In this example the first two scores tie, so they retain equal mass as the third vanishes. The mixture need not retain which object goes with which location. In the notebook the one-hot coordinates correspond to red suitcase, blue backpack, jacket pocket.</p></aside>
-</section>
-
 <section id="smoothing-divider" class="divider" data-chapter="1. Attention from first principles" data-topic="1.2 Kernel smoothing">
   <h2>1.2 Kernel smoothing</h2>
   <p class="subtitle">How much should an observation influence a prediction nearby?</p>
-<p class="divider-example">Known points <i>(x<sub>j</sub>, y<sub>j</sub>)</i> · New query <i>x</i></p>
+<p class="divider-example">Known points \((x_j,y_j)\) · New query <i>x</i></p>
   <aside class="notes"><p>Use this question to open the next discussion.</p></aside>
+</section>
+
+<section id="soft-retrieval" data-chapter="1. Attention from first principles" data-topic="1.2 Kernel smoothing">
+  <h2>Let several memories contribute</h2>
+  <p class="subtitle" style="opacity: 0;">A kernel assigns each stored key a weight for the current query.</p>
+<!-- <div class="columns mid"> -->
+  <!-- <div> -->
+    <p>\[y(q)=\sum_j \alpha(q,k_j)\,v_j\]</p>
+    <p class="fragment">For query \(q\), give value \(v_j\) a weight proportional to a <b>kernel</b> \(K(q,k_j)\).</p>
+    <p class="fragment">\[y(q)=\frac{\sum_j K(q,k_j)\,v_j}{\sum_j K(q,k_j)}\]</p>
+  <!-- </div> -->
+  <!-- <table class="compact">
+    <caption>Alice’s passport and wallet · illustrative weights</caption>
+    <thead><tr><th>Stored key</th><th>Kernel</th><th>Share</th></tr></thead>
+    <tbody><tr><td class="passport">Passport</td><td>3</td><td>3/5</td></tr>
+    <tr><td class="wallet">Wallet</td><td>2</td><td>2/5</td></tr>
+    <tr><td>Keys</td><td>0</td><td>0/5</td></tr></tbody>
+  </table> -->
+<!-- </div> -->
+<p class="query-line fragment">What properties would you ask of the kernel?</p>
+<div class="answer fragment">For a weighted average, nonnegative weights with a positive total suffice. What if the kernel should also express similarity?</div>
+  <aside class="notes"><p>Pause before the reveal. Ask students to normalize 3, 2 and 0, then double all three and predict the result. With one-hot location vectors the output is (0.6, 0.4, 0). Symmetry is a reasonable extra choice if the two inputs play interchangeable roles.</p></aside>
+</section>
+
+<section id="kernel-geometry" data-chapter="1. Attention from first principles" data-topic="1.2 Kernel smoothing">
+  <h2>Properties of the kernel</h2>
+  <!-- <p class="subtitle">First choose the geometry in which to compare two real vectors.</p> -->
+<p class="query-line">What should happen when we swap, add or scale vectors?</p>
+<div class="kernel-properties">
+  <div>
+    <button type="button" aria-controls="property-symmetry" aria-expanded="false">Swap the inputs</button>
+    <p id="property-symmetry"><strong>Symmetry</strong> \(s(u,v)=s(v,u)\)</p>
+  </div>
+  <div>
+    <button type="button" aria-controls="property-bilinearity" aria-expanded="false">Add or scale an input</button>
+    <p id="property-bilinearity"><strong>Bilinearity</strong> \(s(au+bw,v)=a\,s(u,v)+b\,s(w,v)\)</p>
+  </div>
+  <div>
+    <button type="button" aria-controls="property-positivity" aria-expanded="false">Compare a vector with itself</button>
+    <p id="property-positivity"><strong>Positivity</strong> \(s(u,u)\ge 0\)</p>
+  </div>
+  <div>
+    <button type="button" aria-controls="property-definiteness" aria-expanded="false">When is the self-score zero?</button>
+    <p id="property-definiteness"><strong>Definiteness</strong> \(s(u,u)=0\iff u=0\)</p>
+  </div>
+</div>
+<div class="fragment answer"><strong>A kernel is a real scalar product.</strong>
+<p>Norm: \(\|u\|=\sqrt{s(u,u)}\). &emsp; Angle: \(\cos\theta=\dfrac{s(u,v)}{\|u\|\,\|v\|}\) for nonzero vectors.</p></div>
+  <aside class="notes"><p>Click a cue to reveal its property as students suggest it. Click again to hide it. Advance the slide once to reveal the conclusion. Symmetry gives linearity in the second input too. Two different vectors can have a negative score. Separate positivity of smoothing weights from positivity on the diagonal of an inner product. A general symmetric positive-semidefinite kernel defines a scalar product between feature vectors. Bilinearity applies in that feature space and need not hold in the original inputs.</p></aside>
 </section>
 
 <section id="gaussian" data-chapter="1. Attention from first principles" data-topic="1.2 Kernel smoothing">
   <h2>Gaussian similarity</h2>
   <p class="subtitle">Distance determines how much an observation contributes.</p>
 <div class="columns wide-right mid">
-<div><p>Give more weight to closer observations. Give equal weight to equal distances.</p>
-<p class="math">K<sub>σ</sub>(x,x<sub>j</sub>) = exp(−‖x−x<sub>j</sub>‖² / 2σ²)</p>
-<p class="detail">The exponential keeps weights positive and lets them decay toward zero. Bandwidth σ controls the width.</p></div>
+<div><p>Use the scalar product to measure separation: \(\|x-x_j\|^2=\langle x-x_j,x-x_j\rangle\).</p>
+<p class="math small-math">\[K_\sigma(x,x_j)=\exp\!\left(-\frac{\lVert x-x_j\rVert^2}{2\sigma^2}\right)\]</p>
+<p class="detail">Exponentiating the negative distance gives a positive, symmetric weight. It peaks at 1 and decays over a width set by \(\sigma\).</p></div>
 <figure><canvas id="gaussian-chart" width="640" height="275" role="img" aria-label="A narrow Gaussian and a wide Gaussian centered at the same query"></canvas><figcaption>Both kernels peak at the query. The wider one gives distant points more influence.</figcaption></figure>
 </div>
+<p class="answer fragment">The Gaussian is a positive-definite kernel: it acts as a scalar product in a feature space. As a function of the original inputs, it is nonlinear.</p>
   <aside class="notes"><p>Start with distance. Squaring removes direction and exponentiating its negative turns proximity into a positive similarity. A Gaussian is one possible choice. It is symmetric and positive-definite in the kernel sense: its Gram matrices are positive semidefinite. For smoothing, nonnegative weights with a positive total suffice. Source https://jamesma.dev/2025/attention-and-kernel-smoothing/.</p></aside>
 </section>
 
 <section id="kernel-smoothing" data-chapter="1. Attention from first principles" data-topic="1.2 Kernel smoothing">
-  <h2>The Nadaraya–Watson estimator</h2>
+  <h2>The Nadaraya-Watson estimator</h2>
   <p class="subtitle">Normalize nearby influence, then average the observed values.</p>
 <div class="columns wide-right mid">
-<div><p class="math small-math"><math><msub><mi>α</mi><mi>j</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><msub><mi>K</mi><mi>σ</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo></mrow><mrow><msub><mo>∑</mo><mi>ℓ</mi></msub><msub><mi>K</mi><mi>σ</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>ℓ</mi></msub><mo>)</mo></mrow></mfrac></math></p>
-<p class="math small-math">f̂<sub>σ</sub>(x) = ∑<sub>j</sub> α<sub>j</sub>(x)y<sub>j</sub></p>
+<div><p class="math small-math">\[\alpha_j(x)=\frac{K_\sigma(x,x_j)}{\sum_\ell K_\sigma(x,x_\ell)}\]</p>
+<p class="math small-math">\[\hat f_\sigma(x)=\sum_j\alpha_j(x)y_j\]</p>
 <p>Move the query along the curve. Change σ to redraw the entire estimate.</p></div>
 <figure><canvas id="kernel-chart" width="665" height="345" role="img" aria-label="Interactive estimated curve, seven observations, and their normalized weights"></canvas>
 <div class="control"><label for="kernel-query">Query x</label><input id="kernel-query" type="range" min="0" max="10" step=".1" value="5.1"><output id="kernel-readout" for="kernel-query"></output></div>
@@ -257,23 +346,70 @@
   <aside class="notes"><p>Ask students to predict what shrinking σ does between observations. The line is recomputed for each bandwidth. The marker and normalized bars correspond to the current query. The bandwidth has the same units as x. Source https://jamesma.dev/2025/attention-and-kernel-smoothing/.</p></aside>
 </section>
 
+<section id="kernel-to-attention" data-chapter="1. Attention from first principles" data-topic="1.2 Kernel smoothing">
+  <h2>From Gaussian distance to cosine similarity</h2>
+  <p class="subtitle">For unit vectors, squared Euclidean distance is an affine function of cosine.</p>
+<div class="columns divided">
+  <div><h3>Normalize the query and key</h3>
+    <p>Let \(u=q/\|q\|\) and \(v=k_j/\|k_j\|\).</p>
+    <p>\[\|u-v\|^2=2-2u^\top v,\qquad u^\top v=\cos\theta_j\]</p>
+    <p class="detail">In high dimensions, distances often concentrate. Cosine measures direction when length is incidental.</p></div>
+  <div class="fragment" data-fragment-index="0"><h3>Compare the exponents</h3>
+    <p>\[-\frac{\|u-v\|^2}{2\sigma^2}=-\frac{1}{\sigma^2}+\frac{\cos\theta_j}{\sigma^2}\]</p>
+    <p>The first term is constant across keys. Its exponential cancels when we normalize the weights.</p></div>
+</div>
+<div class="answer fragment" data-fragment-index="1">
+  <div class="columns">
+    <div><h3>Gaussian kernel</h3>
+      <p>\[K_{\mathrm G}(u,v)=\exp\!\left(-\frac{\|u-v\|^2}{2\sigma^2}\right)\]</p></div>
+    <div><h3>Exponential cosine kernel</h3>
+      <p>\[K_{\cos}(u,v)=\exp\!\left(\frac{\cos\theta_j}{\tau}\right)\]</p></div>
+  </div>
+  <p class="detail">With \(\tau=\sigma^2\), the two kernels give identical normalized weights.</p>
+</div>
+  <aside class="notes"><p>In an isotropic Gaussian cloud, squared distance is a sum across coordinates; its mean grows as d while its standard deviation grows as the square root of d. Relative differences shrink. Independent random directions also have cosines concentrated near zero: normalization removes magnitude, it does not magically improve discrimination. For unit vectors the two metrics rank every key identically.</p></aside>
+</section>
+
+<section id="fixed-dot-products" data-chapter="1. Attention from first principles" data-topic="1.2 Kernel smoothing">
+  <h2>Finally, the attention appear</h2>
+  <p class="subtitle">Use the supplied vectors as queries and keys, and mix the stored values.</p>
+<div class="columns divided kernel-derivation">
+  <div>
+    <h3>Start with kernel smoothing</h3>
+    <p>\[y(q)=\frac{\sum_j K(q,k_j)\,v_j}{\sum_j K(q,k_j)}\]</p>
+    <div class="fragment" data-fragment-index="0">
+      <h3>Use the dot-product kernel</h3>
+      <p>\[K(q,k_j)=\exp(q^\top k_j)\]</p>
+      <p class="detail">For unit vectors this is slide 21’s cosine kernel at \(\tau=1\).</p>
+    </div>
+    <div class="fragment" data-fragment-index="1">
+      <h3>Scale the raw dot product</h3>
+      <p>\[s_j=\frac{q^\top k_j}{\sqrt{d_k}},\qquad K(q,k_j)=\exp(s_j)\]</p>
+      <p class="detail">For unnormalized vectors with independent standardized components, scaling gives the score unit variance.</p>
+    </div>
+  </div>
+  <div class="fragment" data-fragment-index="2">
+    <h3>Normalize over keys with softmax</h3>
+    <p>\[\alpha_j=\frac{\exp(s_j)}{\sum_\ell\exp(s_\ell)}=[\operatorname{softmax}(s)]_j\]</p>
+    <p>\[y(q)=\sum_j\alpha_j v_j\]</p>
+    <div class="weights" id="retrieval-demo">
+      <p class="detail">Try softmax on scores (1, 1, 0) at temperature \(\tau\).</p>
+      <div class="weight passport"><span>Passport · suitcase</span><span class="track"><span class="bar" style="--weight:49%"></span></span><output>0.49</output></div>
+      <div class="weight wallet"><span>Wallet · backpack</span><span class="track"><span class="bar" style="--weight:49%"></span></span><output>0.49</output></div>
+      <div class="weight neighbor"><span>Keys · jacket pocket</span><span class="track"><span class="bar" style="--weight:2%"></span></span><output>0.02</output></div>
+      <div class="control"><label for="retrieval-temperature">Temperature</label><input id="retrieval-temperature" type="range" min=".1" max="2" step=".02" value=".32"><output for="retrieval-temperature">0.32</output></div>
+      <p class="detail">With one-hot values, <strong id="retrieval-output"><i>y</i> ≈ (0.49, 0.49, 0.02)</strong>.</p>
+    </div>
+  </div>
+</div>
+  <aside class="notes"><p>Read the ratio from slide 17. Reveal the exponential dot-product kernel, then the scale for raw vectors. Finally substitute the scaled kernel into the ratio and name the normalized weights. The temperature demo varies softmax(s/τ) for a fixed example score vector. For independent query and key vectors with independent unit-variance coordinates, each product contributes variance one, so the raw sum has variance d_k. Dividing by its standard deviation helps avoid saturated softmax. Unit-normalized cosine already has bounded range; this square-root scaling is motivated by ordinary unnormalized dot products. Original reference: Vaswani et al., Attention Is All You Need, §3.2.1.</p></aside>
+</section>
+
 <section id="projections-divider" class="divider" data-chapter="1. Attention from first principles" data-topic="1.3 Learned queries, keys and values">
   <h2>1.3 Learned queries, keys and values</h2>
   <p class="subtitle">What changes when the model learns how to compare its inputs?</p>
 <p class="divider-example">Similarity determines the weights.</p>
   <aside class="notes"><p>Use this question to open the next discussion.</p></aside>
-</section>
-
-<section id="kernel-to-attention" data-chapter="1. Attention from first principles" data-topic="1.3 Learned queries, keys and values">
-  <h2>From distance to a learned score</h2>
-  <p class="subtitle">The normalized average stays the same while the comparison changes.</p>
-<table><thead><tr><th>Method</th><th>Score for one query–key pair</th></tr></thead><tbody>
-<tr><th scope="row">Gaussian</th><td>−‖x−x<sub>j</sub>‖² / 2σ²</td></tr>
-<tr class="fragment"><th scope="row">Scaled dot product</th><td>q<sub>i</sub> · k<sub>j</sub> / √d<sub>k</sub></td></tr>
-</tbody></table>
-<p class="math small-math">α<sub>ij</sub> = exp(s<sub>ij</sub>) / ∑<sub>ℓ</sub> exp(s<sub>iℓ</sub>)</p>
-<p class="answer fragment">Exponentiate and normalize over the keys. This is softmax for one query.</p>
-  <aside class="notes"><p>Optional derivation: expand negative squared distance. The query-only term cancels in normalization. If all key norms are equal, that term also cancels, leaving a scaled dot product. General learned attention need not have equal key norms or symmetric input-space scores. The square-root factor moderates dot-product variance. Source https://arxiv.org/abs/1908.11775.</p></aside>
 </section>
 
 <section id="qkv" data-chapter="1. Attention from first principles" data-topic="1.3 Learned queries, keys and values">
@@ -285,15 +421,18 @@
 <div><strong class="owner">k<sub>j</sub> = h<sub>j</sub>W<sub>K</sub></strong><small>Which queries should match this token?</small></div>
 <div><strong class="wallet">v<sub>j</sub> = h<sub>j</sub>W<sub>V</sub></strong><small>What information can this token supply?</small></div>
 </div>
-<p class="math fragment">y<sub>i</sub> = ∑<sub>j</sub> α<sub>ij</sub>v<sub>j</sub></p>
-<p class="detail fragment">Training shapes the comparison space. Separate query and key maps allow directional matching.</p>
-  <aside class="notes"><p>Point to the gold word her and to source words in the facts. Index means sequence position. The representation is a point in a learned feature space. Query and key are roles of projected vectors. The aggregated values update one query representation.</p></aside>
+<p class="math small-math fragment">\[y_i=\sum_j\alpha_{ij}v_j\]</p>
+<div class="answer fragment"><strong>For one query \(q\)</strong>, score each key: \(s_j=q^\top k_j/\sqrt{d_k}\).
+<p>\[y(q)=\frac{\sum_j e^{s_j}v_j}{\sum_j e^{s_j}}
+       =\sum_j [\operatorname{softmax}(s)]_j\,v_j\]</p></div>
+
+  <aside class="notes"><p>Point to the gold word her and to source words in the facts. Index means sequence position. The representation is a point in a learned feature space. Query and key are roles of projected vectors. The aggregated values update one query representation. Training shapes the comparison space. Separate query and key maps allow directional matching. Keep i fixed and trace the denominator over every key before revealing the matrix notation in section 2.</p></aside>
 </section>
 
 <section id="attention-to-transformers" class="divider chapter" data-chapter="2. From Attention to Transformers" data-topic="Overview">
   <h2>2. From Attention to Transformers</h2>
-  <p class="subtitle">What happens when every token gets a query?</p>
-<p class="divider-example"><span class="query">One query row</span> becomes a matrix.</p>
+  <p class="subtitle">Kernel smoothing is not enough</p>
+<!-- <p class="divider-example"><span class="query">One query row</span> becomes a matrix.</p> -->
   <aside class="notes"><p>Use this question to open the next discussion.</p></aside>
 </section>
 
@@ -305,16 +444,16 @@
 </section>
 
 <section id="attention-equation" data-chapter="2. From Attention to Transformers" data-topic="2.1 Reading an attention matrix">
-  <h2>An attention row becomes a matrix</h2>
-  <p class="subtitle">One token’s query scores every key. Every token can supply a query.</p>
+  <h2>The full attention matrix</h2>
+  <p class="subtitle">One token's query scores every key. Every token can supply a query.</p>
 <div class="columns wide-left mid matrix-layout">
-<figure><div id="attention-grid" class="matrix-frame"></div><figcaption>Illustrative scores. Follow the highlighted query <strong>her</strong>.</figcaption></figure>
+<figure><div id="attention-grid" class="matrix-frame"></div></figure>
 <div>
 <p><span class="query">h<sub>i</sub>W<sub>Q</sub></span> scores the keys <span class="owner">h<sub>j</sub>W<sub>K</sub></span>.</p>
 <p class="fragment" data-fragment-index="0">Normalize across keys. Use the weights to mix the values <span class="wallet">h<sub>j</sub>W<sub>V</sub></span>.</p>
 <div class="fragment" data-fragment-index="1">
-<p class="math small-math">A = softmax<sub>keys</sub>(QK<sup>⊤</sup> / √d<sub>k</sub> + M)</p>
-<p class="math small-math">Y = AV</p>
+<p class="math small-math">\[Y=\operatorname{softmax}_{\rm keys}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V\]</p>
+<!-- <p class="math small-math">\[Y=AV\]</p> -->
 <p class="detail">6 queries × 10 keys would give 60 weights.</p>
 </div></div></div>
   <aside class="notes"><p>Use the schematic token sequence first. Highlight one occurrence of her. The first click shows normalized weights in that row. The next reveals all rows and the stacked formula. In general weights are Tq × Tk and output is Tq × dv.</p></aside>
@@ -395,28 +534,48 @@
 <div class="columns mid wide-right">
 <div><p>Suppose attention brings two features to the query token:</p>
 <p><strong class="owner">a</strong> · Alice is relevant<br><strong class="passport">p</strong> · the passport is relevant</p>
-<p class="math small-math fragment">ReLU(a + p − 1)</p>
+<p class="math small-math fragment">\[\operatorname{ReLU}(a+p-1)\]</p>
 </div><div class="fragment">
 <table class="compact"><thead><tr><th>Alice feature a</th><th>Passport feature p</th><th>Toy unit</th></tr></thead><tbody>
 <tr><td>1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td><td>1</td></tr>
 </tbody></table><p class="detail">This unit responds when both binary features are present.</p></div></div>
-<p class="answer fragment">The MLP operates independently on each token’s updated feature vector.</p>
+<p class="answer fragment">The MLP operates independently on each token's updated feature vector.</p>
   <aside class="notes"><p>This construction is for intuition, not an assertion about a trained neuron. The MLP takes the residual representation after the attention update and normalization. It does not receive the attention-weight matrix. GPT-2 uses GELU.</p></aside>
 </section>
 
 <section id="contextual-representations" data-chapter="2. From Attention to Transformers" data-topic="2.3 Attention is NOT all you need">
   <h2>The residual stream across layers</h2>
   <p class="subtitle">Attention and MLP branches read the stream and add updates back to it.</p>
-<figure class="residual-diagram">
-<div class="stream-branches"><span>LN → Attention</span><span>LN → MLP</span><span>LN → Attention</span><span>LN → MLP</span></div>
-<div class="stream-line"><span>h<sub>i</sub><sup>(0)</sup></span><b>⊕</b><b>⊕</b><b>⊕</b><b>⊕</b><span>h<sub>i</sub><sup>(2)</sup></span></div>
-<div class="stream-blocks"><span>Block 1</span><span>Block 2</span></div>
-<figcaption>One token’s stream through two pre-norm blocks. Attention can read other token positions.</figcaption>
-</figure>
-<p>A learned feature can be a <strong>direction</strong> in this space. A single coordinate has no automatic meaning such as “passport”.</p>
-<p class="detail">Some later models use RMSNorm in the pre-norm branch. It scales by the root mean square of the features.</p>
+<div class="residual-comparison">
+  <figure>
+    <figcaption><strong>Before</strong> · Follow the skip connections</figcaption>
+    <img src="assets/residual_stream_before.png" alt="Standard Transformer block. Each sublayer has a skip connection that feeds its Add &amp; Norm step.">
+  </figure>
+  <span class="residual-redraw" aria-hidden="true">→</span>
+  <figure class="fragment">
+    <figcaption><strong>After</strong> · Follow the residual stream</figcaption>
+    <img src="assets/residual_stream_after.png" alt="The same block read upward along the right-hand stream. Each branch reads the state and returns an update at a plus sign. Norm follows each addition.">
+  </figure>
+</div>
 <p class="source"><a href="https://transformer-circuits.pub/2021/framework/index.html#def-privileged-basis">Transformer Circuits · residual stream and privileged basis</a></p>
-  <aside class="notes"><p>Trace each identity path and each addition. Earlier layers can contribute information used again in later layers. A direction can be represented across many coordinates. The circuits paper explains this as a largely basis-free view of the residual stream under its modeling assumptions. A privileged basis means architectural structure favors certain coordinates, as with elementwise MLP nonlinearities. See the optional mHC slide for a different residual topology.</p></aside>
+  <aside class="notes"><p>Read both drawings from bottom to top. On the left, trace the shortcut around attention to Add &amp; Norm. On the right, follow that same input up the rail to the first plus sign. Attention supplies the other summand. Normalize the sum, then repeat for the feed-forward branch. This is the post-norm block in the supplied standard diagram. In a pre-norm block, layer normalization moves into the branches, leaving an uninterrupted identity path along the stream. Some pre-norm models use RMSNorm there. Earlier layers can contribute information used again in later layers. A direction can be represented across many coordinates. The circuits paper explains this as a largely basis-free view of the residual stream under its modeling assumptions. A privileged basis means architectural structure favors certain coordinates, as with elementwise MLP nonlinearities. See the optional mHC slide for a different residual topology.</p></aside>
+</section>
+
+<section id="contextual-representations" data-chapter="2. From Attention to Transformers" data-topic="2.3 Attention is NOT all you need">
+  <h2>The residual stream across layers</h2>
+  <p class="subtitle">Attention and MLP branches read the stream and add updates back to it.</p>
+<div class="r-stack">
+  <figure class="fragment fade-out">
+    <!-- <figcaption><strong>Before</strong> · Follow the skip connections</figcaption> -->
+    <img src="assets/residual_stream_1.png" height="400" alt="Standard Transformer block. Each sublayer has a skip connection that feeds its Add &amp; Norm step.">
+  </figure>
+    <figure class="fragment">
+    <!-- <figcaption><strong>Before</strong> · Follow the skip connections</figcaption> -->
+    <img src="assets/residual_stream_2.png" alt="Standard Transformer block. Each sublayer has a skip connection that feeds its Add &amp; Norm step.">
+  </figure>
+</div>
+<p class="source"><a href="https://transformer-circuits.pub/2021/framework/index.html#def-privileged-basis">Transformer Circuits · residual stream and privileged basis</a></p>
+  <aside class="notes"><p>Read both drawings from bottom to top. On the left, trace the shortcut around attention to Add &amp; Norm. On the right, follow that same input up the rail to the first plus sign. Attention supplies the other summand. Normalize the sum, then repeat for the feed-forward branch. This is the post-norm block in the supplied standard diagram. In a pre-norm block, layer normalization moves into the branches, leaving an uninterrupted identity path along the stream. Some pre-norm models use RMSNorm there. Earlier layers can contribute information used again in later layers. A direction can be represented across many coordinates. The circuits paper explains this as a largely basis-free view of the residual stream under its modeling assumptions. A privileged basis means architectural structure favors certain coordinates, as with elementwise MLP nonlinearities. See the optional mHC slide for a different residual topology.</p></aside>
 </section>
 
 <section id="architecture-divider" class="divider" data-chapter="2. From Attention to Transformers" data-topic="2.4 The complete Transformer">
@@ -436,62 +595,91 @@
 <table class="compact fragment"><thead><tr><th>Family</th><th>Example</th><th>What the model uses</th></tr></thead><tbody>
 <tr><th scope="row">Encoder-only</th><td>BERT</td><td>Bidirectional contextual representations</td></tr>
 <tr><th scope="row">Decoder-only</th><td>GPT</td><td>Causal self-attention over a single prefix</td></tr>
-<tr><th scope="row">Encoder–decoder</th><td>T5</td><td>Encoded input plus autoregressive target</td></tr>
+<tr><th scope="row">Encoder-decoder</th><td>T5</td><td>Encoded input plus autoregressive target</td></tr>
 </tbody></table>
-  <aside class="notes"><p>The name decoder in decoder-only GPT refers to causal generation. It omits the separate source encoder and encoder–decoder cross-attention.</p></aside>
+  <aside class="notes"><p>The name decoder in decoder-only GPT refers to causal generation. It omits the separate source encoder and encoder-decoder cross-attention.</p></aside>
 </section>
 
 <section id="original-transformer" data-chapter="2. From Attention to Transformers" data-topic="2.4 The complete Transformer">
-  <h2>The original encoder–decoder Transformer</h2>
-  <p class="subtitle">The complete 2017 architecture combines the three attention paths.</p>
-<figure class="architecture">
-<svg viewBox="0 0 1090 392" role="img" aria-labelledby="arch-title arch-description">
-  <title id="arch-title">The original encoder–decoder Transformer</title>
-  <desc id="arch-description">Source and shifted target enter from the bottom. Encoder outputs provide keys and values to a decoder cross-attention layer. Each sublayer has a residual path followed by normalization. The decoder output goes to the vocabulary head.</desc>
-  <defs><marker id="arch-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="#526b73"/></marker>
-    <marker id="arch-read" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="#087572"/></marker></defs>
-  <g class="arch-outline"><rect x="96" y="171" width="345" height="163" rx="12"/><text x="105" y="161">Encoder × N</text></g>
-  <g class="arch-outline"><rect x="646" y="62" width="381" height="272" rx="12"/><text x="663" y="85">Decoder × N</text></g>
-  <g class="arch-box arch-input"><rect x="143" y="349" width="261" height="32" rx="4"/><text x="274" y="372">Source embedding + position</text></g>
-  <g class="arch-box arch-encoder"><rect x="143" y="287" width="261" height="32" rx="4"/><text x="274" y="310">Source self-attention</text></g>
-  <g class="arch-box arch-norm"><rect x="143" y="252" width="261" height="24" rx="4"/><text x="274" y="271">Add &amp; Norm</text></g>
-  <g class="arch-box "><rect x="143" y="217" width="261" height="32" rx="4"/><text x="274" y="240">Feed-forward</text></g>
-  <g class="arch-box arch-norm"><rect x="143" y="183" width="261" height="24" rx="4"/><text x="274" y="202">Add &amp; Norm</text></g>
-  <path class="arch-arrow" d="M274 349 V321"/>
-  <path class="arch-arrow" d="M274 287 V278"/>
-  <path class="arch-arrow" d="M274 252 V251"/>
-  <path class="arch-arrow" d="M274 217 V209"/>
-  <path class="arch-arrow arch-skip" d="M160 325 H126 V266 H143"/>
-  <path class="arch-arrow arch-skip" d="M160 256 H126 V197 H143"/>
-  <g class="fragment" data-fragment-index="0">
-  <g class="arch-box arch-input"><rect x="689" y="349" width="305" height="32" rx="4"/><text x="842" y="372">Shifted target embedding + position</text></g>
-  <g class="arch-box arch-decoder"><rect x="689" y="287" width="305" height="32" rx="4"/><text x="842" y="310">Masked target self-attention</text></g>
-  <g class="arch-box arch-norm"><rect x="689" y="252" width="305" height="24" rx="4"/><text x="842" y="271">Add &amp; Norm</text></g>
-  <path class="arch-arrow" d="M842 349 V321"/>
-  <path class="arch-arrow" d="M842 287 V278"/>
-  <path class="arch-arrow arch-skip" d="M706 325 H672 V266 H689"/>
-  </g><g class="fragment" data-fragment-index="1">
-  <g class="arch-box arch-cross"><rect x="689" y="207" width="305" height="32" rx="4"/><text x="842" y="230">Encoder–decoder attention</text></g>
-  <g class="arch-box arch-norm"><rect x="689" y="173" width="305" height="24" rx="4"/><text x="842" y="192">Add &amp; Norm</text></g>
-  <path class="arch-arrow" d="M842 252 V241"/>
-  <path class="arch-arrow" d="M842 207 V199"/>
-  <path class="arch-arrow arch-skip" d="M706 246 H672 V187 H689"/>
-  <path class="arch-arrow arch-read-path" d="M274 183 V152 H564 V223 H685"/>
-  <text class="arch-reading" x="439" y="140">Encoder states</text><text class="arch-reading" x="584" y="213">K, V</text><text class="arch-reading arch-q" x="850" y="248">Q</text>
-  </g><g class="fragment" data-fragment-index="2">
-  <g class="arch-box "><rect x="689" y="128" width="305" height="32" rx="4"/><text x="842" y="151">Feed-forward</text></g>
-  <g class="arch-box arch-norm"><rect x="689" y="94" width="305" height="24" rx="4"/><text x="842" y="113">Add &amp; Norm</text></g>
-  <g class="arch-box arch-output"><rect x="689" y="13" width="305" height="32" rx="4"/><text x="842" y="36">Linear + softmax</text></g>
-  <path class="arch-arrow" d="M842 173 V162"/>
-  <path class="arch-arrow" d="M842 128 V120"/>
-  <path class="arch-arrow" d="M842 94 V47"/>
-  <path class="arch-arrow arch-skip" d="M706 167 H672 V108 H689"/>
-  </g>
-</svg>
-<figcaption>Read upward. The dashed side paths are residual connections. The vocabulary head follows the decoder stack.</figcaption>
-</figure>
-<p class="source">Redrawn from <a href="https://arxiv.org/html/1706.03762v7#S3.F1">Vaswani et al., Figure 1</a>. Original post-norm architecture. The practical uses GPT-2 pre-norm.</p>
-  <aside class="notes"><p>Reveal source first, then target self-attention, then cross-attention. Trace one decoder query into encoder keys and values. Complete the feed-forward and output path. The positional signal is added before entering the stacks. The original uses add then normalize around each sublayer.</p></aside>
+  <div class="transformer-walkthrough">
+    <div>
+      <h2>The original encoder-decoder Transformer</h2>
+      <p class="subtitle">Follow the tokens from the bottom up.</p>
+      <div class="fragment" data-fragment-index="2">
+        <h3>Encoder</h3>
+        <p>Each source token can attend to the whole input sequence.</p>
+      </div>
+      <div class="fragment" data-fragment-index="7">
+        <h3>Decoder</h3>
+        <p>Each target token attends to its prefix, then reads the encoder states through cross-attention.</p>
+      </div>
+      <p class="source"><a href="https://arxiv.org/html/1706.03762v7#S3.F1">Vaswani et al., Figure 1</a></p>
+    </div>
+    <figure class="transformer-build">
+      <svg viewBox="0 0 870 947" role="img" aria-labelledby="transformer-build-title">
+        <title id="transformer-build-title">Transformer architecture, built from the source tokenizer through the decoder output head</title>
+        <defs>
+          <!-- Coordinates refer to full_transformer.png at half its native resolution. -->
+          <image id="transformer-art" href="assets/full_transformer.png" width="870" height="947"/>
+          <clipPath id="tf-source-tokens">
+            <rect x="0" y="831" width="400" height="116"/>
+          </clipPath>
+          <clipPath id="tf-source-embed">
+            <rect x="0" y="741" width="400" height="90"/>
+          </clipPath>
+          <clipPath id="tf-source-position">
+            <rect x="0" y="689" width="400" height="52"/>
+          </clipPath>
+          <clipPath id="tf-encoder-flow">
+            <rect x="105" y="341" width="270" height="327"/>
+            <rect x="168" y="665" width="5" height="39"/>
+          </clipPath>
+          <clipPath id="tf-encoder-repeat">
+            <rect x="39" y="475" width="37" height="38"/>
+            <path clip-rule="evenodd" d="M87 310H394V677H87Z M93 343Q93 316 120 316H361Q388 316 388 343V644Q388 671 361 671H120Q93 671 93 644Z"/>
+          </clipPath>
+          <clipPath id="tf-target-tokens">
+            <rect x="605" y="831" width="265" height="116"/>
+          </clipPath>
+          <clipPath id="tf-target-embed">
+            <rect x="605" y="741" width="265" height="90"/>
+          </clipPath>
+          <clipPath id="tf-target-position">
+            <rect x="605" y="689" width="265" height="52"/>
+          </clipPath>
+          <clipPath id="tf-decoder-flow">
+            <rect x="445" y="171" width="332" height="494"/>
+            <rect x="708" y="661" width="5" height="43"/>
+            <rect x="168" y="291" width="5" height="52"/>
+            <rect x="168" y="288" width="245" height="17"/>
+            <rect x="407" y="300" width="7" height="177"/>
+            <rect x="409" y="468" width="104" height="10"/>
+            <rect x="474" y="443" width="43" height="29"/>
+          </clipPath>
+          <clipPath id="tf-decoder-repeat">
+            <rect x="809" y="475" width="42" height="38"/>
+            <path clip-rule="evenodd" d="M427 160H793V677H427Z M433 193Q433 166 460 166H760Q787 166 787 193V644Q787 671 760 671H460Q433 671 433 644Z"/>
+          </clipPath>
+          <clipPath id="tf-output-head">
+            <rect x="605" y="0" width="200" height="160"/>
+            <rect x="708" y="155" width="5" height="19"/>
+          </clipPath>
+        </defs>
+        <g clip-path="url(#tf-source-tokens)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="0" clip-path="url(#tf-source-embed)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="1" clip-path="url(#tf-source-position)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="2" clip-path="url(#tf-encoder-flow)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="3" clip-path="url(#tf-encoder-repeat)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="4" clip-path="url(#tf-target-tokens)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="5" clip-path="url(#tf-target-embed)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="6" clip-path="url(#tf-target-position)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="7" clip-path="url(#tf-decoder-flow)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="8" clip-path="url(#tf-decoder-repeat)"><use href="#transformer-art"/></g>
+        <g class="fragment" data-fragment-index="9" clip-path="url(#tf-output-head)"><use href="#transformer-art"/></g>
+      </svg>
+    </figure>
+  </div>
+  <aside class="notes"><p>Begin at the source tokenizer. Advance through embedding and position, then trace the encoder sublayers before revealing the repeated stack. Build the shifted target input in the same order. When the decoder sublayers appear, trace the encoder states to the keys and values of cross-attention. Reveal the decoder’s repeat count, then finish with the vocabulary projection and softmax.</p></aside>
 </section>
 
 <section id="transformers-to-llms" class="divider chapter" data-chapter="3. From Transformers to LLMs" data-topic="Overview">
@@ -515,7 +703,7 @@
 <div><h3>Learn the vocabulary</h3>
 <p>Toy corpus: <code>pack</code>, <code>pack</code>, <code>packet</code></p>
 <p class="story"><code>p a c k</code> <span class="arrow">→</span> <code>pa c k</code></p>
-<p class="detail">Count adjacent pairs. Merge one of the most frequent pairs, then repeat. Here p–a appears three times.</p>
+<p class="detail">Count adjacent pairs. Merge one of the most frequent pairs, then repeat. Here p-a appears three times.</p>
 </div>
 <div class="fragment"><h3>Tokenize a new input</h3>
 <p>Apply the learned merge rules and look up the resulting IDs.</p>
@@ -531,7 +719,7 @@
 <div class="columns divided mid">
 <div><h3>Token embedding</h3><p class="math small-math">ID <span id="passport-id"></span> → E[<span class="passport">passport ID</span>]</p>
 <p>Same token ID, same lookup vector.</p></div>
-<div><h3>GPT-2 position embedding</h3><p class="math small-math">h<sub>3</sub> = E[t<sub>3</sub>] + P[3]<br>h<sub>12</sub> = E[t<sub>12</sub>] + P[12]</p>
+<div><h3>GPT-2 position embedding</h3><p class="math small-math">\[\begin{aligned} h_3 &amp;= E[t_3]+P[3] \\ h_{12} &amp;= E[t_{12}]+P[12] \end{aligned}\]</p>
 <p>At two different positions, the token gets different position information and later reads different context.</p></div>
 </div>
 <p class="answer fragment">Vocabulary IDs are labels. Training learns a geometry in which feature comparisons help predict text.</p>
@@ -539,18 +727,19 @@
 </section>
 
 <section id="gpt-forward" data-chapter="3. From Transformers to LLMs" data-topic="3.1 Text, tokens and logits">
-  <h2>Inside GPT-2 small</h2>
-  <p class="subtitle">The notebook reloads this checkpoint into a Transformer built in PyTorch.</p>
-<figure class="gpt-flow">
-<div class="flow-axis"><div><strong>Token IDs</strong><span>[B, T]</span></div><span class="arrow">→</span><div><strong>Token + position</strong><span>[B, T, 768]</span></div></div>
-<div class="gpt-stack"><strong>12 pre-norm blocks</strong><div class="steps">
-<div><strong>LN + masked attention</strong><small>12 heads × 64</small></div><span class="arrow">→</span>
-<div><strong>LN + MLP</strong><small>768 → 3,072 → 768</small></div>
-</div><span>Residual update after each sublayer · [B, T, 768] throughout</span></div>
-<div class="flow-axis"><div><strong>Final norm + tied vocabulary projection</strong><span>[B, T, 768] → [B, T, 50,257]</span></div></div>
-</figure>
-<p class="detail">The notebook starts with a smaller random model: 2 blocks, width 128, 4 heads, vocabulary 128.</p>
-  <aside class="notes"><p>B is batch size and T is the number of input tokens. The vocabulary projection reuses the token embedding weights. Walk downward through the diagram and point out the repeated residual width. Source https://huggingface.co/openai-community/gpt2/blob/main/config.json.</p></aside>
+  <div class="gpt-checkpoint">
+    <div>
+      <h2>Inside GPT-2 small</h2>
+      <p class="subtitle">The notebook reloads this checkpoint into a Transformer built in PyTorch.</p>
+      <p><strong>12 blocks</strong> keep the residual stream 768 features wide. Each attention layer has 12 heads of width 64.</p>
+      <p>The MLP expands from 768 to 3,072 features and projects back to 768. The vocabulary head produces 50,257 logits per token.</p>
+      <p class="detail">The notebook starts with a smaller random model: 2 blocks, width 128, 4 heads, vocabulary 128.</p>
+    </div>
+    <figure>
+      <img src="assets/gpt2_small_v2.png" alt="Decoder stack read upward from tokenization and input plus position embeddings through 12 attention and feed-forward blocks to the linear output layer and softmax.">
+    </figure>
+  </div>
+  <aside class="notes"><p>Trace the diagram from bottom to top. The supplied schematic groups the residual update and normalization under “Add &amp; Norm”. In GPT-2, layer normalization precedes masked attention and the MLP inside their respective branches. A final layer norm precedes the vocabulary projection, which shares the token embedding weights. For B batches of T tokens, the residual stream has shape [B, T, 768] and the logits have shape [B, T, 50,257]. Source https://huggingface.co/openai-community/gpt2/blob/main/config.json.</p></aside>
 </section>
 
 <section id="next-token-logits" data-chapter="3. From Transformers to LLMs" data-topic="3.1 Text, tokens and logits">
@@ -588,14 +777,14 @@
 </section>
 
 <section id="t5-training" data-chapter="3. From Transformers to LLMs" data-topic="3.2 Learning and generating">
-  <h2>T5 constructs input–target pairs from text</h2>
+  <h2>T5 constructs input-target pairs from text</h2>
   <p class="subtitle">The encoder reads the damaged sentence. The decoder reconstructs the missing span.</p>
 <div class="columns divided">
 <div><h3>Encoder input</h3><p>Alice packed <code class="query">&lt;extra_id_0&gt;</code> in her suitcase.</p></div>
 <div><h3>Decoder target</h3><p><code class="query">&lt;extra_id_0&gt;</code> her passport <code class="query">&lt;extra_id_1&gt;</code></p></div></div>
 <p class="answer fragment">Span corruption creates both sides from raw text. Translation can instead use paired source and target sentences.</p>
 <p class="source"><a href="https://arxiv.org/abs/1910.10683">Raffel et al., T5</a></p>
-  <aside class="notes"><p>Ask what the decoder sees at its first step and which sequence it reads through cross-attention. The second sentinel closes the recovered span. This is an encoder–decoder training objective, not a requirement to collect human-labeled pairs for pretraining.</p></aside>
+  <aside class="notes"><p>Ask what the decoder sees at its first step and which sequence it reads through cross-attention. The second sentinel closes the recovered span. This is an encoder-decoder training objective, not a requirement to collect human-labeled pairs for pretraining.</p></aside>
 </section>
 
 <section id="decoding" data-chapter="3. From Transformers to LLMs" data-topic="3.2 Learning and generating">
@@ -624,7 +813,7 @@
   <p class="subtitle">Pretraining builds a base model. Post-training changes how it responds.</p>
 <div class="paths">
 <div class="path"><strong>Pretraining</strong><span>Predict tokens in large text corpora.</span><span>“Alice packed her …”</span></div>
-<div class="path causal fragment"><strong>Supervised instruction tuning</strong><span>Learn from example instructions and responses.</span><span>Answer a question about Alice’s luggage.</span></div>
+<div class="path causal fragment"><strong>Supervised instruction tuning</strong><span>Learn from example instructions and responses.</span><span>Answer a question about Alice's luggage.</span></div>
 <div class="path cross fragment"><strong>Preference or reward optimization</strong><span>Use feedback to favor better responses.</span><span>Reward useful answers or check correctness.</span></div>
 </div>
 <p class="detail">Instruction tuning and reward optimization are common post-training stages.</p>
@@ -640,7 +829,7 @@
 </div>
 <p class="answer fragment">Goals include <strong>safety and alignment</strong>, <strong>helpfulness and clarity as judged by people</strong>, and <strong>specialization in code or math</strong>.</p>
 <p class="source"><a href="https://arxiv.org/abs/2203.02155">InstructGPT</a> · <a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1</a></p>
-  <aside class="notes"><p>Ask which goals can be measured by a unit test, and where human judgment still matters. Explain policy as the model’s response distribution. The goals can overlap, and their evaluation depends on the chosen signals.</p></aside>
+  <aside class="notes"><p>Ask which goals can be measured by a unit test, and where human judgment still matters. Explain policy as the model's response distribution. The goals can overlap, and their evaluation depends on the chosen signals.</p></aside>
 </section>
 
 <section id="scaling-divider" class="divider" data-chapter="3. From Transformers to LLMs" data-topic="3.4 What scaling buys">
@@ -656,7 +845,7 @@
 <div class="columns wide-right mid">
 <div><p>Each step right adds many more parameters.</p><p class="answer fragment">Loss improves with scale. Equal <em>absolute</em> increases in parameters buy progressively smaller improvements.</p></div>
 <figure><canvas id="scaling-chart" width="660" height="400" role="img" aria-label="Selected measured loss values approximated from Kaplan et al. Figure 1 as a function of model parameters"></canvas>
-<figcaption>Selected empirical points digitized approximately from <a href="https://arxiv.org/pdf/2001.08361#page=3">Kaplan et al., Figure 1</a>. X-axis is logarithmic.</figcaption></figure>
+<figcaption>Aapproximated from <a href="https://arxiv.org/pdf/2001.08361#page=3">Kaplan et al., Figure 1</a>. X-axis is logarithmic.</figcaption></figure>
 </div>
   <aside class="notes"><p>Ask why the horizontal axis is logarithmic. The modeled scaling relation is about language-model loss under the conditions studied, not a guarantee for every capability. Optional formula L(N) ∝ N raised to a negative exponent.</p></aside>
 </section>
@@ -671,7 +860,7 @@
       <tr><th scope="row">Chinchilla</th><td>70 billion</td><td>4×</td></tr>
     </tbody>
   </table>
-  <p class="fragment">With comparable training compute, Chinchilla performed better across the paper’s evaluations.</p>
+  <p class="fragment">With comparable training compute, Chinchilla performed better across the paper's evaluations.</p>
   <p class="answer fragment">In the studied regime, the compute-optimal parameter and token counts grew in roughly equal proportion.</p>
   <p class="source"><a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. (2022)</a></p>
   <aside class="notes"><p>2 min. Many studied models were undertrained relative to their size. Ask whether more parameters or more tokens is always the better use of the next unit of compute. The answer depends on the current balance and objective. The empirical allocation result is specific to the studied setting. Serving costs can favor another balance.</p></aside>
@@ -696,7 +885,7 @@
   <p class="subtitle">Reuse earlier keys and values when a new query arrives.</p>
 <div class="columns divided">
 <div><h3>Prefill</h3><div class="token-row cache"><span>Alice</span><span>packed</span><span>her</span></div><p>Process the prompt together and store K and V for every position at each layer.</p></div>
-<div class="fragment"><h3>Decode</h3><div class="token-row cache"><span>Alice</span><span>packed</span><span>her</span><span class="active">passport</span></div><p>The new query reads the cached entries plus the new token’s K and V.</p></div>
+<div class="fragment"><h3>Decode</h3><div class="token-row cache"><span>Alice</span><span>packed</span><span>her</span><span class="active">passport</span></div><p>The new query reads the cached entries plus the new token's K and V.</p></div>
 </div>
 <div class="gqa fragment"><strong>Grouped-query attention</strong><span>Q<sub>1</sub>, Q<sub>2</sub> → KV<sub>1</sub></span><span>Q<sub>3</sub>, Q<sub>4</sub> → KV<sub>2</sub></span></div>
 <p class="detail fragment">Sharing K/V across query heads reduces the cache size.</p>
@@ -712,7 +901,7 @@
 
 <section id="quadratic-cost" data-chapter="4. Modern architectures for efficiency" data-topic="4.2 Making full attention fit in memory">
   <h2>The cost of materializing scores</h2>
-  <p class="subtitle">Doubling the context length quadruples the number of query–key pairs.</p>
+  <p class="subtitle">Doubling the context length quadruples the number of query-key pairs.</p>
 <div class="columns mid">
 <div class="sizes"><figure><div class="score-grid" data-size="4"></div><figcaption>4 × 4 = 16</figcaption></figure>
 <figure class="fragment"><div class="score-grid" data-size="8"></div><figcaption>8 × 8 = 64</figcaption></figure></div>
@@ -744,7 +933,7 @@
 <tr><th scope="row">A</th><td>1</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">B</th><td>3</td><td>8</td><td>24</td></tr>
 </tbody></table>
-<p class="math fragment">Full answer = (0 + 24) / (1 + 3) = <strong>6</strong></p>
+<p class="math fragment">Full answer \(=\dfrac{0+24}{1+3}=\mathbf{6}\)</p>
 <p class="answer fragment">Normalizing each tile separately and averaging its result would give 4.</p>
   <aside class="notes"><p>Ask students for the global answer before revealing it. The implementation maintains a running maximum, sum of exponentials relative to that maximum, and a weighted value accumulator. When the maximum increases, rescale the old sum and accumulator. In exact arithmetic the result is unchanged. Floating-point rounding may differ.</p></aside>
 </section>
@@ -781,16 +970,16 @@
   <table class="schedule compact">
     <thead><tr><th scope="col">Elapsed time</th><th scope="col">Milestone</th></tr></thead>
     <tbody>
-      <tr><td>0–8 min</td><td>Soft memory · implement <code>student_retrieve</code></td></tr>
-      <tr><td>8–22 min</td><td>Attention · scale, mask, normalize and test causality</td></tr>
-      <tr><td>22–34 min</td><td>Multi-head attention · split and merge the head axis</td></tr>
-      <tr><td>34–44 min</td><td>Mini-GPT · trace logits and check the shifted loss</td></tr>
-      <tr><td>44–57 min</td><td>GPT-2 · load pretrained weights and compare continuations</td></tr>
-      <tr><td>57–60 min</td><td>Discuss one result that surprised you</td></tr>
+      <tr><td>0-8 min</td><td>Soft memory · implement <code>student_retrieve</code></td></tr>
+      <tr><td>8-22 min</td><td>Attention · scale, mask, normalize and test causality</td></tr>
+      <tr><td>22-34 min</td><td>Multi-head attention · split and merge the head axis</td></tr>
+      <tr><td>34-44 min</td><td>Mini-GPT · trace logits and check the shifted loss</td></tr>
+      <tr><td>44-57 min</td><td>GPT-2 · load pretrained weights and compare continuations</td></tr>
+      <tr><td>57-60 min</td><td>Discuss one result that surprised you</td></tr>
     </tbody>
   </table>
   <p class="detail">Replace the marked fallback lines and rerun the checks. The first GPT-2 download needs internet access.</p>
-  <aside class="notes"><p>60 min. Start with a quick run of the install and environment cells. CPU is suitable for exercises 1–4 and a GPU helps for GPT-2. The distributed notebook includes runnable reference fallbacks. If someone gets stuck, keep the fallback for the blocked exercise and move to the next task. Keep time for GPT-2 to load. Its first download is about 500 MB and the verification briefly holds two model copies. Before class, run the checkpoint-loading cell in the environment planned for the demonstration.</p><p>At milestone 2 ask which axis receives the softmax. At milestone 3 ask groups to state each tensor shape. At milestone 4 verify idx and targets are shifted once. At milestone 5 the logit comparison checks that the student model and reference agree before interpreting completion scores.</p></aside>
+  <aside class="notes"><p>60 min. Start with a quick run of the install and environment cells. CPU is suitable for exercises 1-4 and a GPU helps for GPT-2. The distributed notebook includes runnable reference fallbacks. If someone gets stuck, keep the fallback for the blocked exercise and move to the next task. Keep time for GPT-2 to load. Its first download is about 500 MB and the verification briefly holds two model copies. Before class, run the checkpoint-loading cell in the environment planned for the demonstration.</p><p>At milestone 2 ask which axis receives the softmax. At milestone 3 ask groups to state each tensor shape. At milestone 4 verify idx and targets are shifted once. At milestone 5 the logit comparison checks that the student model and reference agree before interpreting completion scores.</p></aside>
 </section>
 
 <section id="controlled-experiment" data-chapter="Practical" data-topic="The continuation experiment">
@@ -819,7 +1008,7 @@
   <h2>Manifold-constrained hyper-connections</h2>
   <p class="subtitle">mHC learns how several residual streams mix between layers.</p>
 <div class="columns divided">
-<div><h3>Standard residual path</h3><p class="math small-math">x′ = x + F(x)</p><p>One stream carries the previous representation forward.</p></div>
+<div><h3>Standard residual path</h3><p class="math small-math">\[x'=x+F(x)\]</p><p>One stream carries the previous representation forward.</p></div>
 <div><h3>mHC</h3><p>Several residual streams can mix. The residual mixing matrix is constrained to have nonnegative entries with row and column sums of 1.</p></div>
 </div>
 <p class="detail">The constraint limits amplification through the residual mixing path and preserves the mean across streams.</p>
@@ -850,7 +1039,7 @@
   <h2>Debrief</h2>
   <p class="subtitle">Compare what the model predicted with what the story implies.</p>
   <ol>
-    <li>Which prompt change had the largest effect on GPT-2’s ranking?</li>
+    <li>Which prompt change had the largest effect on GPT-2's ranking?</li>
     <li>Did swapping the locations reverse the ranking? What other cues might explain the result?</li>
     <li>Which parts did we specify in code, and which came from learned weights?</li>
     <li>Why can a causal model train on many positions in parallel and still generate one token at a time?</li>
@@ -896,6 +1085,7 @@
 </div>
 <script src="../../camma/_reveal/dist/reveal.js"></script>
 <script src="../../camma/_reveal/plugin/notes/notes.js"></script>
+<script src="../../camma/_reveal/plugin/math/math.js"></script>
 <script src="gpt2-examples.js"></script>
 <script src="deck.js"></script>
 </body>

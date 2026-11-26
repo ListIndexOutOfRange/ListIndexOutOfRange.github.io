@@ -409,6 +409,16 @@ function connectDecoding() {
   update();
 }
 
+for (const button of document.querySelectorAll('.kernel-properties button')) {
+  button.addEventListener('keydown', event => {
+    if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
+  });
+  button.addEventListener('click', () => {
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    button.setAttribute('aria-expanded', String(!expanded));
+  });
+}
+
 initializeFooters();
 connectSoftmax('retrieval-demo', 'retrieval-temperature', [1, 1, 0], byId('retrieval-output'));
 const updateKernel = connectKernelSmoothing();
@@ -463,5 +473,9 @@ Reveal.initialize({
   transition: reduceMotion ? 'none' : 'fade',
   backgroundTransition: reduceMotion ? 'none' : 'fade',
   pdfSeparateFragments: false,
-  plugins: [RevealNotes]
+  katex: {
+    local: '../vendor/katex-0.19.1',
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  },
+  plugins: [RevealNotes, RevealMath.KaTeX]
 });

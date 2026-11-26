@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 835" role="img" aria-labelledby="title desc">
+  <title id="title">One post-norm Transformer block drawn along its residual stream</title>
+  <desc id="desc">Read upward along the vertical line on the right. The input branches into multi-head self-attention. Its update is added to the original input and normalized. The resulting state branches into the feed-forward network, whose update is again added and normalized.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 26 22" refX="23" refY="11" markerWidth="26" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 26 11 0 22 6 11Z"/>
+    </marker>
+  </defs>
+
+  <!-- The computation branches remain inside the block; the right rail carries the state. -->
+  <rect x="21" y="25" width="413" height="779" rx="45" fill="#f3f3f4" stroke="#000" stroke-width="8"/>
+  <g fill="none" stroke="#000" stroke-width="8" stroke-linejoin="round">
+    <path d="M573 807V26"/>
+    <path d="M573 650v-54" marker-end="url(#arrow)"/>
+    <path d="M573 278v-54" marker-end="url(#arrow)"/>
+    <!-- All three self-attention inputs are read from the same stream state. -->
+    <path d="M573 752H225V667" marker-end="url(#arrow)"/>
+    <path d="M225 723H126Q102 723 102 698V667" marker-end="url(#arrow)"/>
+    <path d="M225 723H324Q348 723 348 698V667" marker-end="url(#arrow)"/>
+    <path d="M225 515V473H541" marker-end="url(#arrow)"/>
+    <!-- The second branch reads the state after the first normalization. -->
+    <path d="M573 350H225V299" marker-end="url(#arrow)"/>
+    <path d="M225 149V102H541" marker-end="url(#arrow)"/>
+  </g>
+  <g stroke="#000" stroke-width="8">
+    <rect x="51" y="518" width="348" height="145" rx="13" fill="#ffe2bb"/>
+    <rect x="51" y="151" width="348" height="145" rx="13" fill="#c2e8f7"/>
+    <g fill="#f2f4c1">
+      <circle cx="573" cy="473" r="25"/>
+      <circle cx="573" cy="102" r="25"/>
+      <rect x="493" y="371" width="160" height="65" rx="12"/>
+      <rect x="493" y="27" width="160" height="49" rx="12"/>
+    </g>
+  </g>
+  <!-- The normalized output continues to the next block. -->
+  <path d="M573 27V3" stroke="#000" stroke-width="8" marker-end="url(#arrow)"/>
+  <g fill="#000" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">
+    <g font-size="54">
+      <text x="225" y="576">Multi-Head</text><text x="225" y="637">Attention</text>
+      <text x="225" y="209">Feed</text><text x="225" y="270">Forward</text>
+    </g>
+    <g font-size="45"><text x="573" y="419">Norm</text><text x="573" y="67">Norm</text></g>
+  </g>
+  <g stroke="#000" stroke-width="5">
+    <path d="M558 473h30m-15-15v30M558 102h30m-15-15v30"/>
+  </g>
+  <g fill="#000"><circle cx="573" cy="350" r="7"/><circle cx="573" cy="752" r="7"/></g>
+</svg>

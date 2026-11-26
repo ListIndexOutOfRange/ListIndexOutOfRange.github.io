@@ -1,5 +1,6 @@
-# Vision lecture evidence
+# Vision teaching assets
 
+The current park-scene slides use [the park measurement record](park/measurements.json). The material below documents the earlier luggage examples and their companion practical.
 The luggage scenes are generated teaching stimuli. Red suitcase, alternate three-quarter view, backpack and scarf come from one ImageGen asset sheet and are composited on the same neutral background. A is the reference. B translates the suitcase layer 14 pixels right and down. C substitutes the generated alternate view while keeping the backpack and background fixed. It illustrates a viewpoint change with possible small appearance differences. D adds a scarf layer. E adds an opaque occluder. The motion filmstrip repeats the same suitcase asset at successive positions. Target regions were marked before inspecting model scores.
 
 | Example | Model and revision | Input and plotted output |
